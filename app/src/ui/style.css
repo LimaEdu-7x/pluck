@@ -140,7 +140,7 @@ input[type="checkbox"]:focus-visible {
   outline-offset: 2px;
 }
 
-/* HEADER v13: 48px com Ícone + Pluck + v0.8.0 esmaecido + Chip com bolinha concêntrica */
+/* HEADER v13: 48px com Ícone + Pluck + v0.9.0 esmaecido + Chip com bolinha concêntrica */
 .panel-header {
   height: 48px;
   min-height: 48px;
