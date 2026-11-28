@@ -1,6 +1,14 @@
 @import './tokens.css';
 
-/* FONTES LOCAIS ABERTAS (v12: Archivo, Special Elite, Geist) */
+/* FONTES LOCAIS ABERTAS (v13: Oswald condensada para títulos, Archivo, Special Elite, Geist) */
+@font-face {
+  font-family: 'Oswald';
+  src: url('../fonts/Oswald-Variable.ttf') format('truetype');
+  font-weight: 200 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 @font-face {
   font-family: 'Archivo';
   src: url('../fonts/Archivo-Bold.ttf') format('truetype');
@@ -33,46 +41,45 @@
 }
 
 :root {
-  /* Cores e Superfícies ArtCraft v12 */
-  --bg-canvas: #121316;
-  --bg-card: #101014;
-  --bg-card-selected: #18191E;
-  --bg-input-box: #18191E;
-  --grid-line: rgba(242, 241, 238, 0.04);
+  /* Cores e Superfícies Náuticas Noturnas v13 (Clima R01: Marinho Profundo e Dither de Pixel - Rodada 3) */
+  --bg-canvas: #0A1C36;
+  --bg-card: #0E2442;
+  --bg-card-selected: #163866;
+  --bg-input-box: #0F2A4D;
+  --grid-line: rgba(120, 195, 255, 0.10);
 
-  --border-card: rgba(242, 241, 238, 0.16);
-  --border-card-selected: #FFFFFF;
-  --border-divider: rgba(242, 241, 238, 0.08);
-  --border-chip: rgba(242, 241, 238, 0.25);
+  --border-card: rgba(120, 195, 255, 0.35);
+  --border-card-selected: #E25028;
+  --border-divider: rgba(120, 190, 245, 0.28);
+  --border-chip: rgba(120, 195, 255, 0.40);
 
-  --text-primary: #FFFFFF;
-  --text-secondary: #A2A19D;
-  --text-muted: #8A8985;
-  --text-inverted: #0B0B0C;
+  --text-primary: #F4EEDD;
+  --text-secondary: #C8DCF0;
+  --text-muted: #8EABC4;
+  --text-inverted: #0A1C36;
 
-  --btn-primary-bg: #FFFFFF;
-  --btn-primary-text: #0B0B0C;
-  --btn-primary-hover: #E5E5E2;
+  --btn-primary-bg: #CF3E15;
+  --btn-primary-text: #FFFFFF;
+  --btn-primary-hover: #E25028;
 
-  --status-ready: #3ECF8E;
-  --status-ready-ring: rgba(62, 207, 142, 0.7);
-  --status-loading: #F59E0B;
-  --status-danger: #EF4444;
-  --status-danger-ring: rgba(239, 68, 68, 0.7);
+  --status-ready: #2ED573;
+  --status-ready-ring: rgba(46, 213, 115, 0.7);
+  --status-loading: #FFA502;
+  --status-danger: #FF4757;
+  --status-danger-ring: rgba(255, 71, 87, 0.7);
   /* sinal em superfície: linha e lavagem, sempre derivadas do mesmo vermelho */
-  --status-danger-line: rgba(239, 68, 68, 0.4);
-  --status-danger-wash: rgba(239, 68, 68, 0.08);
+  --status-danger-line: rgba(255, 71, 87, 0.4);
+  --status-danger-wash: rgba(255, 71, 87, 0.10);
 
-  /* o painel é só escuro: fixa os tokens genéricos de tokens.css que o JS usa,
-     para o tema claro do sistema não pintar texto escuro sobre a tinta */
+  /* o painel é só escuro: fixa os tokens genéricos de tokens.css que o JS usa */
   --text: var(--text-primary);
   --surface-2: var(--bg-input-box);
   --border: var(--border-card);
-  --accent: #FFFFFF;
+  --accent: #E25028;
   --status-muted: var(--text-muted);
   color-scheme: dark;
 
-  --font-display: 'Archivo', sans-serif;
+  --font-display: 'Oswald', 'Archivo', sans-serif;
   --font-body: 'Geist', sans-serif;
   --font-special: 'Special Elite', monospace;
 }
@@ -91,19 +98,34 @@ html, body {
   font-synthesis: none;
 }
 
-/* NATIVE SIDE PANEL APP ROOT */
+/* NATIVE SIDE PANEL APP ROOT (v13: Textura Náutica do Tinta em Tile + Micro-Dither Pixelado Marinho Profundo) */
 .side-panel-app {
   width: 100%;
+  max-width: 100%;
   height: 100%;
   display: flex;
   flex-direction: column;
   background-color: var(--bg-canvas);
   background-image:
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: 24px 24px;
+    radial-gradient(rgba(120, 195, 255, 0.12) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(10, 28, 54, 0.45) 0%, rgba(14, 38, 72, 0.35) 45%, rgba(8, 22, 44, 0.55) 100%),
+    url('./assets/panel-bg-320x640.png');
+  background-repeat: repeat, no-repeat, repeat;
+  background-size: 4px 4px, 100% 100%, 320px 640px;
   position: relative;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: hidden;
+  box-sizing: border-box;
+}
+
+@media (min-width: 480px) {
+  .side-panel-app {
+    background-image:
+      radial-gradient(rgba(120, 195, 255, 0.12) 1px, transparent 1px),
+      linear-gradient(180deg, rgba(10, 28, 54, 0.45) 0%, rgba(14, 38, 72, 0.35) 45%, rgba(8, 22, 44, 0.55) 100%),
+      url('./assets/panel-bg-560x1000.png');
+    background-size: 4px 4px, 100% 100%, 560px 1000px;
+  }
 }
 
 /* ACCESSIBLE FOCUS */
@@ -118,7 +140,7 @@ input[type="checkbox"]:focus-visible {
   outline-offset: 2px;
 }
 
-/* HEADER v12: 48px com Ícone + Pluck + v0.2 esmaecido + Chip com bolinha concêntrica */
+/* HEADER v13: 48px com Ícone + Pluck + v0.8.0 esmaecido + Chip com bolinha concêntrica */
 .panel-header {
   height: 48px;
   min-height: 48px;
@@ -126,8 +148,8 @@ input[type="checkbox"]:focus-visible {
   align-items: center;
   justify-content: space-between;
   padding: 0 18px;
-  border-bottom: 1px solid var(--border-divider);
-  background-color: #121316;
+  border-bottom: 1px dotted var(--border-divider);
+  background-color: #071528;
   flex-shrink: 0;
   z-index: 10;
 }
@@ -175,8 +197,8 @@ input[type="checkbox"]:focus-visible {
   align-items: center;
   gap: 8px;
   padding: 4px 10px;
-  background: #18191E;
-  border: 1px solid var(--border-chip);
+  background: #0A1B2D;
+  border: 1px dotted var(--border-chip);
   border-radius: 9999px;
   font-family: var(--font-body);
   font-size: 13px;
@@ -239,6 +261,15 @@ input[type="checkbox"]:focus-visible {
   line-height: 1.2;
   letter-spacing: -0.02em;
   text-wrap: balance;
+  text-shadow: 0 1px 3px rgba(3, 9, 18, 0.85);
+}
+
+/* Destaque Bicolor nos Títulos (Estilo Referência R01 / Oswald / Laranja Terracotta AA - Rodada 5f) */
+.title-highlight {
+  color: #FF7A3D;
+  font-family: var(--font-display);
+  font-weight: 700;
+  display: inline;
 }
 
 .type-special {
@@ -494,9 +525,14 @@ input[type="checkbox"]:focus-visible {
 }
 
 .card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-card);
-  border-radius: 8px;
+  background-color: var(--bg-card);
+  background-image:
+    linear-gradient(rgba(10, 26, 48, 0.50), rgba(10, 26, 48, 0.70)),
+    url('./assets/panel-bg-320x640.png');
+  background-size: 320px 640px;
+  background-repeat: repeat;
+  border: 1px dotted var(--border-card);
+  border-radius: 6px;
   padding: 10px 14px;
   transition: border-color 150ms ease, background 150ms ease;
 }
@@ -506,8 +542,11 @@ input[type="checkbox"]:focus-visible {
 }
 
 .card.interactive:hover {
-  background: #14151A;
-  border-color: rgba(242, 241, 238, 0.3);
+  background-color: #14325A;
+  background-image:
+    linear-gradient(rgba(14, 38, 70, 0.40), rgba(14, 38, 70, 0.65)),
+    url('./assets/panel-bg-320x640.png');
+  border-color: rgba(160, 220, 255, 0.65);
 }
 
 .card.interactive:active {
@@ -520,7 +559,10 @@ input[type="checkbox"]:focus-visible {
 }
 
 .card.interactive.selected {
-  background: var(--bg-card-selected);
+  background-color: var(--bg-card-selected);
+  background-image:
+    linear-gradient(rgba(18, 48, 88, 0.35), rgba(18, 48, 88, 0.60)),
+    url('./assets/panel-bg-320x640.png');
   border: 2px solid var(--border-card-selected);
   padding: 9px 13px; /* compensa borda de 2px */
 }
@@ -551,7 +593,7 @@ input[type="checkbox"]:focus-visible {
 }
 
 .card.selected .mode-radio {
-  border-color: #FFFFFF;
+  border-color: #E25028;
 }
 
 .card.selected .mode-radio::after {
@@ -559,7 +601,7 @@ input[type="checkbox"]:focus-visible {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #FFFFFF;
+  background: #E25028;
 }
 
 .mode-title {
@@ -633,9 +675,14 @@ input[type="checkbox"]:focus-visible {
 
 /* FORMAS DE CAPTURA CONTAINER (v12) */
 .capture-mode-container {
-  background: var(--bg-card);
-  border: 1px solid var(--border-card);
-  border-radius: 8px;
+  background-color: var(--bg-card);
+  background-image:
+    linear-gradient(rgba(10, 26, 48, 0.50), rgba(10, 26, 48, 0.70)),
+    url('./assets/panel-bg-320x640.png');
+  background-size: 320px 640px;
+  background-repeat: repeat;
+  border: 1px dotted var(--border-card);
+  border-radius: 6px;
   padding: 10px 14px;
   display: flex;
   flex-direction: column;
@@ -673,14 +720,14 @@ input[type="checkbox"]:focus-visible {
 }
 
 .radio-circle.active {
-  border-color: #FFFFFF;
+  border-color: #E25028;
 }
 
 .radio-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #FFFFFF;
+  background: #E25028;
 }
 
 .capture-option-row.selected .act-title {
@@ -817,13 +864,74 @@ input[type="checkbox"]:focus-visible {
   gap: 8px;
 }
 
-/* CABEÇALHO DE ESTADO: status + título + subtítulo coesos; 4px + gap 12 = 16px até o conteúdo */
+/* CABEÇALHO DE ESTADO: Faixa de Textura Náutica do Tinta com Gravura, Placa Escura e Blur Leve (Rodada 4) */
 .state-head,
 .state-header {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin-bottom: 4px;
+  margin-bottom: 8px;
+  background-color: #0A1F3C;
+  background-image:
+    linear-gradient(rgba(8, 24, 48, 0.55), rgba(12, 34, 66, 0.72)),
+    url('./assets/nautical-engraved-640x320.png');
+  background-size: cover;
+  background-position: center;
+  border-radius: 6px;
+  border: 1px dotted rgba(120, 190, 245, 0.45);
+  padding: 10px 12px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Placa escura translúcida com blur bem leve atrás do texto (Rodada 5c: inset 1px, border-radius e overflow hidden contidos dentro da borda) */
+.state-head::before,
+.state-header::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: 5px; /* Mantém a área de blur DENTRO da borda de 6px do container */
+  overflow: hidden;
+  background-color: rgba(6, 17, 32, 0.45); /* Fallback robusto sem blur */
+  backdrop-filter: blur(1px);
+  -webkit-backdrop-filter: blur(1px);
+  z-index: 1;
+  pointer-events: none;
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .state-head::before {
+    background-color: rgba(6, 17, 32, 0.35);
+  }
+}
+
+.state-header::before {
+  background-color: rgba(18, 9, 14, 0.45);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .state-header::before {
+    background-color: rgba(18, 9, 14, 0.35);
+  }
+}
+
+.state-head > *,
+.state-header > * {
+  position: relative;
+  z-index: 2;
+}
+
+@media (-webkit-min-device-pixel-ratio: 1.5), (min-resolution: 144dpi), (min-width: 480px) {
+  .state-head,
+  .state-header {
+    background-image:
+      linear-gradient(rgba(8, 24, 48, 0.55), rgba(12, 34, 66, 0.72)),
+      url('./assets/nautical-engraved-1280x640.png');
+  }
+}
+
+.state-header {
+  border-color: rgba(255, 71, 87, 0.40);
 }
 
 .state-eyebrow {
@@ -840,9 +948,14 @@ input[type="checkbox"]:focus-visible {
 
 /* CARTÕES DE ESTADO (gravação, erro, pronto): mesmo raio e borda dos cartões de modo */
 .panel-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-card);
-  border-radius: 8px;
+  background-color: var(--bg-card);
+  background-image:
+    linear-gradient(rgba(10, 26, 48, 0.50), rgba(10, 26, 48, 0.70)),
+    url('./assets/panel-bg-320x640.png');
+  background-size: 320px 640px;
+  background-repeat: repeat;
+  border: 1px dotted var(--border-card);
+  border-radius: 6px;
   padding: 14px;
   display: flex;
   flex-direction: column;
@@ -1000,9 +1113,9 @@ input[type="checkbox"]:focus-visible {
 }
 
 .chip-option.active {
-  background: #FFFFFF;
-  color: #0B0B0C;
-  border-color: #FFFFFF;
+  background: #E25028;
+  color: #FFFFFF;
+  border-color: #E25028;
 }
 
 .toggle-card {
@@ -1029,16 +1142,21 @@ input[type="checkbox"]:focus-visible {
   align-items: center;
   justify-content: space-between;
   padding: 8px 10px;
-  background: #18191E;
-  border: 1px solid var(--border-card);
+  background-color: var(--bg-card);
+  background-image:
+    linear-gradient(rgba(10, 26, 48, 0.50), rgba(10, 26, 48, 0.70)),
+    url('./assets/panel-bg-320x640.png');
+  background-size: 320px 640px;
+  background-repeat: repeat;
+  border: 1px dotted var(--border-card);
   border-radius: 6px;
   cursor: pointer;
   transition: border-color 150ms ease, background 150ms ease, transform 100ms ease;
 }
 
 .media-card:hover {
-  background: #1C1D24;
-  border-color: rgba(242, 241, 238, 0.25);
+  background-color: #14325A;
+  border-color: rgba(160, 220, 255, 0.65);
 }
 
 .media-card:active {
@@ -1067,9 +1185,9 @@ input[type="checkbox"]:focus-visible {
 }
 
 .custom-check.checked {
-  background: #FFFFFF;
-  border-color: #FFFFFF;
-  color: #0B0B0C;
+  background: #E25028;
+  border-color: #E25028;
+  color: #FFFFFF;
 }
 
 .media-sub {
@@ -1099,24 +1217,69 @@ input[type="checkbox"]:focus-visible {
   margin-top: 4px;
 }
 
-/* 3. TELA PROGRESSO */
+/* 3. TELA PROGRESSO (Herói Náutico com Gravura do Tinta, Placa Escura e Blur Leve - Rodada 4) */
 .progress-hero {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 18px 0 10px;
+  padding: 16px 14px 12px;
   gap: 4px;
+  margin-bottom: 8px;
+  background-color: #0A1F3C;
+  background-image:
+    linear-gradient(rgba(8, 24, 48, 0.55), rgba(12, 34, 66, 0.72)),
+    url('./assets/nautical-engraved-640x320.png');
+  background-size: cover;
+  background-position: center;
+  border-radius: 6px;
+  border: 1px dotted rgba(120, 190, 245, 0.45);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Placa escura translúcida com blur bem leve atrás do texto (Rodada 5c: inset 1px, border-radius e overflow hidden contidos dentro da borda) */
+.progress-hero::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: 5px; /* Mantém a área de blur DENTRO da borda de 6px do container */
+  overflow: hidden;
+  background-color: rgba(6, 17, 32, 0.45); /* Fallback robusto sem blur */
+  backdrop-filter: blur(1px);
+  -webkit-backdrop-filter: blur(1px);
+  z-index: 1;
+  pointer-events: none;
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .progress-hero::before {
+    background-color: rgba(6, 17, 32, 0.35);
+  }
+}
+
+.progress-hero > * {
+  position: relative;
+  z-index: 2;
+}
+
+@media (-webkit-min-device-pixel-ratio: 1.5), (min-resolution: 144dpi), (min-width: 480px) {
+  .progress-hero {
+    background-image:
+      linear-gradient(rgba(8, 24, 48, 0.55), rgba(12, 34, 66, 0.72)),
+      url('./assets/nautical-engraved-1280x640.png');
+  }
 }
 
 .progress-pct-huge {
-  font-family: var(--font-special);
+  font-family: var(--font-display);
   /* cabe "100% CONCLUÍDO" em uma linha de 300px a 560px */
-  font-size: clamp(24px, 8.5vw, 38px);
+  font-size: clamp(28px, 9vw, 42px);
   white-space: nowrap;
-  font-weight: 400;
+  font-weight: 700;
   color: var(--text-primary);
   line-height: 1;
+  letter-spacing: 0.02em;
 }
 
 .progress-status-sub {
@@ -1133,7 +1296,7 @@ input[type="checkbox"]:focus-visible {
 .progress-bar-wrap {
   width: 100%;
   height: 6px;
-  background: #1C1D24;
+  background: #132130;
   border-radius: 9999px;
   overflow: hidden;
   margin-bottom: 4px;
@@ -1141,7 +1304,7 @@ input[type="checkbox"]:focus-visible {
 
 .progress-bar-fill {
   height: 100%;
-  background: var(--status-loading);
+  background: #E25028;
   transition: width 200ms ease, background 200ms ease;
 }
 
@@ -1154,55 +1317,58 @@ input[type="checkbox"]:focus-visible {
   flex-direction: column;
   gap: 8px;
   padding: 12px 14px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .metrics-row-v12 {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  width: 100%;
   font-size: 13.5px;
+  gap: 12px;
+  line-height: 1.35;
+  box-sizing: border-box;
 }
 
 .m-lbl {
   color: var(--text-secondary);
   font-family: var(--font-body);
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
-/* dado com palavras ("58 de 58 arquivos"): Geist com algarismos tabulares; a Special Elite fica só nos selos (o "1" dela parece "l") */
+/* dado com palavras ("58 de 58 arquivos"): Geist com algarismos tabulares */
 .m-val {
   color: var(--text-primary);
   font-family: var(--font-body);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   text-align: right;
-}
-
-.metrics-row-v12 {
-  gap: 12px;
-  line-height: 1.35;
-  align-items: baseline;
-}
-
-/* o valor nunca parte no meio; quem quebra é o rótulo */
-.m-val {
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
-.m-lbl {
-  min-width: 0;
-}
-
-/* FOOTER ACTIONS DOCK (Garantia de botão na dobra 720px) */
+/* FOOTER ACTIONS DOCK ACRÍLICO v13 (Ajuste Final Rodada 5i) */
 .panel-footer {
   margin-top: auto;
   padding: 14px 18px;
-  background-color: #121316;
-  border-top: 1px solid var(--border-divider);
+  background-color: #0A1C36;
+  border-top: 1px dotted rgba(120, 190, 245, 0.35);
   display: flex;
   flex-direction: column;
   gap: 8px;
   flex-shrink: 0;
   z-index: 10;
+}
+
+@supports (backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px)) {
+  .panel-footer {
+    background-color: rgba(10, 28, 54, 0.60);
+    backdrop-filter: blur(12px) saturate(120%);
+    -webkit-backdrop-filter: blur(12px) saturate(120%);
+  }
 }
 
 .btn-dual {
@@ -1216,8 +1382,8 @@ input[type="checkbox"]:focus-visible {
   height: 48px;
   background: var(--btn-primary-bg);
   color: var(--btn-primary-text);
-  border: none;
-  border-radius: 6px;
+  border: 1px solid rgba(244, 238, 221, 0.22);
+  border-radius: 9999px;
   font-family: var(--font-display);
   font-size: 15px;
   font-weight: 700;
@@ -1484,32 +1650,159 @@ input[type="checkbox"]:focus-visible {
   text-align: left;
 }
 
+/* BOTÃO DE PARAR COM SELO (v13) */
+.btn-stop {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  height: auto !important;
+  min-height: 48px !important;
+  padding: 8px 14px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
 .btn-stop-main {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  line-height: 1.2;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  line-height: 1.2 !important;
+  text-align: left !important;
+  overflow: hidden !important;
 }
 
 .btn-stop-main svg {
-  flex-shrink: 0;
+  flex-shrink: 0 !important;
 }
 
-/* em painel estreito quebra em duas linhas equilibradas, sem palavra órfã */
 .btn-stop-main span {
-  text-wrap: balance;
+  font-size: 12.5px !important;
+  line-height: 1.25 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
 }
 
 .btn-stop-stamp {
-  font-family: var(--font-special);
-  font-size: 11px;
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  padding: 4px 6px 3px;
-  border: 1px solid rgba(11, 11, 12, 0.35);
-  border-radius: 3px;
-  white-space: nowrap;
+  font-family: var(--font-special) !important;
+  font-size: 10.5px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.04em !important;
+  line-height: 1 !important;
+  padding: 4px 6px 3px !important;
+  border: 1px solid rgba(255, 255, 255, 0.4) !important;
+  border-radius: 3px !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+
+.footer-stack {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+/* ==========================================================================
+   VINHETA DE GRAVURA NÁUTICA v13 (Cena Completa do Tinta - 100% Estática - Medidas Exatas - Rodada 5h)
+   ========================================================================== */
+.nautical-etching-banner {
+  width: 100%;
+  height: 110px;
+  border-radius: 6px;
+  border: 1px dotted rgba(120, 190, 245, 0.45);
+  background-color: #040C18;
+  overflow: hidden;
+  position: relative;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 }
+
+@media (min-width: 480px) {
+  .nautical-etching-banner {
+    height: 140px;
+  }
+}
+
+.naut-scene-picture {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.naut-scene-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  pointer-events: none;
+  animation: none !important;
+}
+
+/* Animações desativadas (Imagem do Início 100% estática conforme instrução R05c) */
+.naut-moon-glow,
+.naut-boat-group,
+.naut-sea-waves-1,
+.naut-sea-waves-2,
+.naut-beacon-light,
+.naut-shimmer,
+.naut-star-twinkle,
+.naut-cabin-light,
+.naut-boat-tinta,
+.naut-scene-img {
+  animation: none !important;
+}
+
+@keyframes nautGlow {
+  0% { opacity: 0.35; transform: scale(0.96); }
+  100% { opacity: 0.85; transform: scale(1.04); }
+}
+@keyframes nautWave1 {
+  0% { transform: translateX(0); }
+  50% { transform: translateX(4px); }
+  100% { transform: translateX(0); }
+}
+@keyframes nautWave2 {
+  0% { transform: translateX(0); }
+  50% { transform: translateX(-5px); }
+  100% { transform: translateX(0); }
+}
+@keyframes nautBeacon {
+  0%, 100% { opacity: 0.3; }
+  40%, 60% { opacity: 0.9; }
+}
+@keyframes nautShimmer {
+  0% { opacity: 0.45; }
+  100% { opacity: 0.85; }
+}
+@keyframes nautTwinkle {
+  0% { opacity: 0.25; }
+  100% { opacity: 0.75; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .naut-moon-glow,
+  .naut-sea-waves-1,
+  .naut-sea-waves-2,
+  .naut-shimmer,
+  .naut-star-twinkle,
+  .naut-beacon-light,
+  .naut-boat-group,
+  .naut-cabin-light {
+    animation: none !important;
+  }
+}
+

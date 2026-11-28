@@ -1,4 +1,4 @@
-/* Pluck Design Tokens v11 (ArtCraft P&B Impeccable) */
+/* Pluck Design Tokens v13 (Nautical Nightfall / Clima R01) */
 :root {
   /* Spacing Scale (Base 4px: 4 · 8 · 12 · 16 · 24 · 32 · 48) */
   --space-1: 4px;
@@ -27,43 +27,43 @@
   --radius-lg: 8px;
   --radius-full: 9999px;
 
-  /* Typography Hierarchical Levels (v11 OFL Open Fonts) */
-  --font-display: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* Typography Hierarchical Levels (v13: Oswald para títulos condensados, Geist para texto) */
+  --font-display: "Oswald", "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-special: "Special Elite", "Courier Prime", Consolas, monospace;
   --font-body: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "Special Elite", Consolas, "JetBrains Mono", Menlo, monospace;
 
-  /* Brand Colors - v11 ArtCraft P&B Dark Theme (Principal) */
-  --bg: #121316;
-  --bg-grid: rgba(242, 241, 238, 0.05);
-  --surface: #101014;
-  --surface-hover: #17181E;
-  --surface-2: #191B22;
-  --border: rgba(242, 241, 238, 0.16);
-  --border-subtle: rgba(242, 241, 238, 0.08);
-  --border-focus: #FFFFFF;
-  --divider: rgba(242, 241, 238, 0.12);
-  --text: #F2F1EE;
-  --text-muted: rgba(242, 241, 238, 0.65);
-  --text-subtle: rgba(242, 241, 238, 0.4);
+  /* Brand Colors - v13 Nautical Night Theme (Clima marinho profundo e pixelado R01 - Rodada 3) */
+  --bg: #0A1C36;
+  --bg-grid: rgba(120, 195, 255, 0.10);
+  --surface: #0E2442;
+  --surface-hover: #14325A;
+  --surface-2: #163866;
+  --border: rgba(120, 195, 255, 0.35);
+  --border-subtle: rgba(120, 195, 255, 0.20);
+  --border-focus: #E25028;
+  --divider: rgba(120, 190, 245, 0.28);
+  --text: #F4EEDD;
+  --text-muted: #9BB8D0;
+  --text-subtle: #688CAE;
   
-  /* Accent / Inverted Action Tokens */
-  --accent: #FFFFFF;
-  --accent-contrast: #0B0B0C;
-  --accent-hover: #E2E1DE;
-  --accent-active: #CCCCCC;
-  --accent-subtle: rgba(255, 255, 255, 0.1);
+  /* Accent / Action Tokens (Regra do Sinal: Laranja exclusivo para ação principal e seleção) */
+  --accent: #CF3E15;
+  --accent-contrast: #FFFFFF;
+  --accent-hover: #E25028;
+  --accent-active: #B5340F;
+  --accent-subtle: rgba(207, 62, 21, 0.15);
 
-  /* Status Colors (Subtis e não-distrativos) */
-  --status-ok: #34D399;
-  --status-warn: #F59E0B;
-  --status-err: #EF4444;
-  --status-muted: #8C93A0;
-  --warn-bg: #221C14;
-  --warn-border: #573B11;
-  --err-bg: #201314;
-  --err-border: #EF4444;
+  /* Status Colors (Regra do Sinal: Verde OK, Âmbar Aviso, Vermelho Erro) */
+  --status-ok: #2ED573;
+  --status-warn: #FFA502;
+  --status-err: #FF4757;
+  --status-muted: #6E8294;
+  --warn-bg: #1F190C;
+  --warn-border: #63430A;
+  --err-bg: #220F12;
+  --err-border: #FF4757;
 
   /* Transitions */
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
