@@ -713,9 +713,12 @@ export function rewriteHtmlDocument(
     if (href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:')) continue;
     try {
       const resolvedUrl = new URL(href, pageUrl).href;
-      const cleanUrl = resolvedUrl.split('?')[0];
+      // #hash nunca faz parte da chave do mapa: a página é a mesma; ?query é tentada antes de cair para a página sem query
+      const noHash = resolvedUrl.split('#')[0];
+      const cleanUrl = noHash.split('?')[0];
       const targetZip =
         urlToZipMap.get(resolvedUrl) ||
+        urlToZipMap.get(noHash) ||
         urlToZipMap.get(href) ||
         urlToZipMap.get(cleanUrl);
       if (targetZip) {

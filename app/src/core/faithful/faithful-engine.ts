@@ -45,6 +45,8 @@ export async function captureFaithfulSite(
   const files: Record<string, Uint8Array> = {};
   // Avisos de saída (links para fora do ZIP), gravados em _saida/ no fim
   const exitPages = new Map<string, string>();
+  // Subpáginas guardadas crus durante o crawl e reescritas só no fim: todo link acha o arquivo que já está no ZIP
+  const pendingSubPages: Array<{ html: string; baseUrl: string; zipPath: string; disableAppScripts: boolean; estimated: number }> = [];
   const urlToZipMap = new Map<string, string>();
   let totalBytes = 0;
   let brokenImagesCount = 0;
@@ -416,20 +418,15 @@ export async function captureFaithfulSite(
             totalBytes += subDownloads.addedBytes;
             externalAssetsCount += subDownloads.externalCount;
 
-            // Reescreve e salva a subpágina
-            const rewrittenSubHtml = rewriteHtmlDocument(
-              subHtml,
-              res.url || next.url,
-              actualSubPageZip,
-              urlToZipMap,
-              false,
-              isHeavySpa(res.url || next.url, subHtml),
-              exitPages,
-              lang
-            );
-            const encodedSub = new TextEncoder().encode(rewrittenSubHtml);
-            files[actualSubPageZip] = encodedSub;
-            totalBytes += encodedSub.byteLength;
+            // A reescrita da subpágina fica para depois do crawl (ver pendingSubPages)
+            pendingSubPages.push({
+              html: subHtml,
+              baseUrl: res.url || next.url,
+              zipPath: actualSubPageZip,
+              disableAppScripts: isHeavySpa(res.url || next.url, subHtml),
+              estimated: subHtml.length
+            });
+            totalBytes += subHtml.length;
           }
         } catch {
           if (guard?.reason) break; // fetch cancelado pela interrupção: não é falha de página
@@ -547,6 +544,14 @@ export async function captureFaithfulSite(
           totalBytes += (rewrittenBytes.byteLength - prevLen);
         } catch {}
       }
+    }
+
+    // 7.2 Reescreve as subpáginas com o mapa de URLs completo (todas já baixadas)
+    for (const sub of pendingSubPages) {
+      const rewrittenSub = rewriteHtmlDocument(sub.html, sub.baseUrl, sub.zipPath, urlToZipMap, false, sub.disableAppScripts, exitPages, lang);
+      const encodedSub = new TextEncoder().encode(rewrittenSub);
+      files[sub.zipPath] = encodedSub;
+      totalBytes += encodedSub.byteLength - sub.estimated;
     }
 
     // 8. Reescreve e salva a página HTML principal
