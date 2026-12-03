@@ -3863,7 +3863,7 @@ export function initSidePanel() {
   // [BUG 2] Fonte única de versão: lê manifest.json da extensão (versão completa X.Y.Z)
   const brandTag = document.getElementById('brandTag');
   if (brandTag) {
-    let ver = '0.9.1';
+    let ver = '0.9.2';
     if (typeof chrome !== 'undefined' && chrome.runtime?.getManifest) {
       try {
         ver = chrome.runtime.getManifest()?.version || ver;

@@ -27,7 +27,7 @@ describe('Release 0.9.0 UI: Versão, i18n, Ajuda (?), Checkboxes e Aviso de Saí
     (globalThis as any).chrome = {
       runtime: {
         id: 'pluck-test-ext',
-        getManifest: () => ({ version: '0.9.1' }),
+        getManifest: () => ({ version: '0.9.2' }),
         sendMessage: vi.fn()
       },
       tabs: {
@@ -56,22 +56,22 @@ describe('Release 0.9.0 UI: Versão, i18n, Ajuda (?), Checkboxes e Aviso de Saí
   });
 
   describe('(1) Versão completa X.Y.Z no cabeçalho, manifest, package e lock', () => {
-    it('exibe v0.9.1 completo no #brandTag lido do manifest', () => {
+    it('exibe v0.9.2 completo no #brandTag lido do manifest', () => {
       setupDom('pt-BR');
       const brandTag = document.getElementById('brandTag');
-      expect(brandTag?.textContent).toBe('v0.9.1');
+      expect(brandTag?.textContent).toBe('v0.9.2');
     });
 
-    it('manifest.json, package.json e package-lock.json estão na versão 0.9.1', () => {
+    it('manifest.json, package.json e package-lock.json estão na versão 0.9.2', () => {
       const appRoot = path.resolve(__dirname, '../..');
       const manifest = JSON.parse(fs.readFileSync(path.join(appRoot, 'manifest.json'), 'utf-8'));
       const pkg = JSON.parse(fs.readFileSync(path.join(appRoot, 'package.json'), 'utf-8'));
       const lock = JSON.parse(fs.readFileSync(path.join(appRoot, 'package-lock.json'), 'utf-8'));
 
-      expect(manifest.version).toBe('0.9.1');
-      expect(pkg.version).toBe('0.9.1');
-      expect(lock.version).toBe('0.9.1');
-      expect(lock.packages[''].version).toBe('0.9.1');
+      expect(manifest.version).toBe('0.9.2');
+      expect(pkg.version).toBe('0.9.2');
+      expect(lock.version).toBe('0.9.2');
+      expect(lock.packages[''].version).toBe('0.9.2');
     });
   });
 
