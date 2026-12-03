@@ -190,7 +190,7 @@ let recordingStartTime: number | null = null;
 // Estado da aba e sessão
 let currentTabId: number | null = null;
 let currentTabUrl: string = '';
-let currentTabTitle: string = 'Aguardando aba…';
+let currentTabTitle: string = t('waitingTab', currentLang);
 let currentTabOrigin: string = '';
 let targetTabOverrideHtml: string | null = null;
 let loginConsentAccepted = false;
@@ -521,7 +521,7 @@ function updateSecurityPill(url: string, tabStatus?: string) {
       mDot.style.background = '#EF4444';
       mDot.style.boxShadow = '0 0 6px #EF4444';
       popStatus.appendChild(mDot);
-      popStatus.appendChild(document.createTextNode(' PÁGINA RESTRITA'));
+      popStatus.appendChild(document.createTextNode(' ' + t('pagRestrita', currentLang)));
       popStatus.style.color = '#EF4444';
     }
     return;
@@ -551,7 +551,7 @@ function updateSecurityPill(url: string, tabStatus?: string) {
       mDot.style.background = '#EF4444';
       mDot.style.boxShadow = '0 0 6px #EF4444';
       popStatus.appendChild(mDot);
-      popStatus.appendChild(document.createTextNode(' SEM PÁGINA'));
+      popStatus.appendChild(document.createTextNode(' ' + t('semPaginaCaps', currentLang)));
       popStatus.style.color = '#EF4444';
     }
     return;
@@ -590,7 +590,7 @@ function updateSecurityPill(url: string, tabStatus?: string) {
         mDot.style.background = '#EF4444';
         mDot.style.boxShadow = '0 0 6px #EF4444';
         popStatus.appendChild(mDot);
-        popStatus.appendChild(document.createTextNode(' PÁGINA PROTEGIDA'));
+        popStatus.appendChild(document.createTextNode(' ' + t('paginaProtegidaCaps', currentLang)));
         popStatus.style.color = '#EF4444';
       }
     } else if (tabStatus === 'loading') {
@@ -608,7 +608,7 @@ function updateSecurityPill(url: string, tabStatus?: string) {
         mDot.style.background = '#F59E0B';
         mDot.style.boxShadow = '0 0 6px #F59E0B';
         popStatus.appendChild(mDot);
-        popStatus.appendChild(document.createTextNode(' CARREGANDO RECURSOS'));
+        popStatus.appendChild(document.createTextNode(' ' + t('carregandoRecursos', currentLang)));
         popStatus.style.color = '#F59E0B';
       }
     } else if (url.startsWith('https://') || isLocalhostPage(url)) {
@@ -626,7 +626,7 @@ function updateSecurityPill(url: string, tabStatus?: string) {
         mDot.style.background = '#3ECF8E';
         mDot.style.boxShadow = '0 0 6px #3ECF8E';
         popStatus.appendChild(mDot);
-        popStatus.appendChild(document.createTextNode(' CONECTADO À ABA'));
+        popStatus.appendChild(document.createTextNode(' ' + t('conectadoAba', currentLang)));
         popStatus.style.color = '#3ECF8E';
       }
     } else if (url.startsWith('http://')) {
@@ -644,7 +644,7 @@ function updateSecurityPill(url: string, tabStatus?: string) {
         mDot.style.background = '#F59E0B';
         mDot.style.boxShadow = '0 0 6px #F59E0B';
         popStatus.appendChild(mDot);
-        popStatus.appendChild(document.createTextNode(' HTTP INSEGURO'));
+        popStatus.appendChild(document.createTextNode(' ' + t('httpInseguro', currentLang)));
         popStatus.style.color = '#F59E0B';
       }
     } else {
@@ -2360,7 +2360,7 @@ async function executeCaptureFlow() {
     const filename = getLockedCaptureZipFilename();
     setState('gravacao_erro', {
       errorMsg,
-      retainedText: '0 RECURSOS SALVOS',
+      retainedText: t('recursosSalvos0', currentLang),
       partialFilename: filename,
       isInterrupted: true,
       reason
@@ -2669,7 +2669,7 @@ async function performRealCapture(
       : t('abaOutroSite', currentLang);
     setState('gravacao_erro', {
       errorMsg,
-      retainedText: '0 RECURSOS SALVOS',
+      retainedText: t('recursosSalvos0', currentLang),
       partialFilename: getLockedCaptureZipFilename(),
       isInterrupted: true,
       reason
@@ -2685,7 +2685,7 @@ async function performRealCapture(
         : t('abaOutroSite', currentLang);
       setState('gravacao_erro', {
         errorMsg,
-        retainedText: '0 RECURSOS SALVOS',
+        retainedText: t('recursosSalvos0', currentLang),
         partialFilename: getLockedCaptureZipFilename(),
         isInterrupted: true,
         reason
@@ -2697,7 +2697,7 @@ async function performRealCapture(
   startLiveCaptureTimer();
   setState('baixando', {
     pct: 0,
-    currentItem: 'Iniciando captura…',
+    currentItem: t('downStarting', currentLang),
     nextItem: title,
     nextDesc: t('gravandoNos', currentLang)
   });
@@ -2835,7 +2835,7 @@ async function performRealCapture(
             pct,
             loaded,
             total,
-            currentItem: item || 'Salvando o HTML…',
+            currentItem: item || t('salvandoHtml', currentLang),
             pagesDone: 1,
             pagesTotal: 1
           });
@@ -3062,7 +3062,7 @@ async function performRealCapture(
           pagesDone: sitePagesDone !== null ? sitePagesDone : undefined,
           pagesTotal: sitePagesTotal !== null ? sitePagesTotal : undefined,
           nextItem: item || t('proximoRecurso', currentLang),
-          nextDesc: 'Processamento local fflate'
+          nextDesc: t('processamentoFflate', currentLang)
         });
       }
     });
@@ -3096,7 +3096,7 @@ async function performRealCapture(
         pagesDone: sitePagesDone !== null ? sitePagesDone : undefined,
         pagesTotal: sitePagesTotal !== null ? sitePagesTotal : undefined,
         mb: formatBytes(result.blob.size),
-        nextItem: 'Arquivo gerado',
+        nextItem: t('arquivoGerado', currentLang),
         nextDesc: result.filename
       });
     });
@@ -3515,7 +3515,7 @@ function fallbackAnchorDownload(
   onProgress?: (pct: number, status: string) => void
 ): Promise<void> {
   return new Promise<void>((resolve) => {
-    if (onProgress) onProgress(95, 'Entregando arquivo…');
+    if (onProgress) onProgress(95, t('entregandoArquivo', currentLang));
     const a = document.createElement('a');
     a.href = blobUrl;
     a.download = filename;
@@ -3661,7 +3661,7 @@ export async function updateActiveTab(tabOverride?: chrome.tabs.Tab) {
     if (!targetTab) {
       currentTabId = null;
       currentTabUrl = '';
-      currentTabTitle = 'Nenhuma aba ativa';
+      currentTabTitle = t('nenhumaAba', currentLang);
       const oTitle = document.getElementById('originTitle');
       const oUrl = document.getElementById('originUrl');
       if (oTitle) oTitle.textContent = currentTabTitle;
@@ -4521,7 +4521,7 @@ export function initSidePanel() {
         if (reason === 'target_closed') {
           setState('gravacao_erro', {
             errorMsg: t('abaFechada', currentLang),
-            retainedText: '0 RECURSOS SALVOS',
+            retainedText: t('recursosSalvos0', currentLang),
             partialFilename: getLockedCaptureZipFilename(),
             isInterrupted: true,
             reason: 'tab_closed'
@@ -4529,7 +4529,7 @@ export function initSidePanel() {
         } else {
           setState('erro', {
             errorTitle: t('depuracaoEncerrada', currentLang),
-            errorDetail: 'A captura foi interrompida porque a depuração foi encerrada.',
+            errorDetail: t('capturaInterrompidaDepuracao', currentLang),
             isDebuggerDetached: true,
             url: lockedCaptureUrl || currentTabUrl
           });
