@@ -45,6 +45,16 @@ describe('idioma do core: português continua quando o idioma é pt', () => {
   });
 });
 
+describe('textos do ZIP: sem nomes fixos de site nem modos que não existem mais', () => {
+  const GONE = /FigCraft|EffectCraft|WordCraft|Lineup|Páginas vinculadas|Linked pages/;
+  for (const lang of ['pt', 'en'] as const) {
+    it(`README e página offline em ${lang} não citam nomes fixos nem o modo removido`, () => {
+      expect(generateReadmeText('Site Teste', 'https://teste.com', lang)).not.toMatch(GONE);
+      expect(generateOfflineFallbackHtml('Site Teste', 'https://teste.com', lang)).not.toMatch(GONE);
+    });
+  }
+});
+
 describe('ct e coreLang', () => {
   it('coreLang: só pt vira português, qualquer outro valor vira inglês', () => {
     expect(coreLang('pt')).toBe('pt');

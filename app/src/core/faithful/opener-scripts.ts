@@ -32,10 +32,10 @@ COMO VISUALIZAR ESTE CLONE COM FIDELIDADE TOTAL:
    Ele inicia um servidor HTTP local vinculado a 127.0.0.1 em uma porta dinâmica livre.
 
 4. NAVEGAÇÃO ENTRE PÁGINAS E ROTAS:
-   Se este pacote foi gerado no modo "Esta página", subpáginas não capturadas
-   exibirão uma página de aviso orientando a captura nos modos "Páginas vinculadas"
-   ou "Site inteiro". Nos modos vinculados ou site inteiro, todas as páginas
-   capturadas podem ser navegadas normalmente com todas as animações preservadas.
+   Se este pacote foi gerado no modo "Esta página", as subpáginas que não foram capturadas
+   exibem uma página de aviso. Para navegar entre as páginas do site, faça a captura no modo
+   "Site inteiro": nele, as páginas capturadas podem ser navegadas normalmente, com as
+   animações preservadas.
 
 5. PRIVACIDADE E SEGURANÇA:
    Este clone contém uma política de segurança (Content-Security-Policy)
@@ -80,9 +80,9 @@ HOW TO VIEW THIS CLONE WITH FULL FIDELITY:
    It starts a local HTTP server bound to 127.0.0.1 on a free dynamic port.
 
 4. NAVIGATION BETWEEN PAGES AND ROUTES:
-   If this package was made in "This page" mode, uncaptured subpages will show
-   a notice telling you to capture in "Linked pages" or "Entire site" mode.
-   In those modes, all captured pages can be browsed normally with all animations preserved.
+   If this package was made in "This page" mode, subpages that were not captured show a
+   notice page. To browse the pages of the site, capture in "Entire site" mode: in it, the
+   captured pages can be browsed normally, with their animations preserved.
 
 5. PRIVACY AND SECURITY:
    This clone contains a security policy (Content-Security-Policy) that blocks
@@ -505,7 +505,7 @@ const FALLBACK_TEXT = {
     pill: 'Pluck · Navegação Offline',
     h1: 'Página não capturada neste pacote',
     p1: (t: string, u: string) => `Esta subpágina ou rota de <strong>${t}</strong> (${u}) não está disponível neste pacote porque a captura foi realizada no modo <strong>Esta página</strong>.`,
-    notice: '<strong>Como navegar em todas as páginas deste site?</strong><br>Para navegar entre todas as páginas internas (como <em>FigCraft</em>, <em>EffectCraft</em>, <em>WordCraft</em>, <em>Lineup</em> e demais ferramentas) com 100% de fidelidade e todas as animações preservadas, realize a captura no Pluck utilizando o escopo <strong>Páginas vinculadas</strong> ou <strong>Site inteiro</strong>.',
+    notice: '<strong>Como navegar em todas as páginas deste site?</strong><br>Para navegar entre as páginas internas deste site com 100% de fidelidade e todas as animações preservadas, realize a captura no Pluck no modo <strong>Site inteiro</strong>.',
     back: '← Voltar para a Página Principal'
   },
   en: {
@@ -515,7 +515,7 @@ const FALLBACK_TEXT = {
     pill: 'Pluck · Offline Navigation',
     h1: 'Page not captured in this package',
     p1: (t: string, u: string) => `This subpage or route of <strong>${t}</strong> (${u}) is not available in this package because the capture was made in <strong>This page</strong> mode.`,
-    notice: '<strong>How do I browse all pages of this site?</strong><br>To browse all internal pages (such as <em>FigCraft</em>, <em>EffectCraft</em>, <em>WordCraft</em>, <em>Lineup</em> and other tools) with 100% fidelity and all animations preserved, capture in Pluck using the <strong>Linked pages</strong> or <strong>Entire site</strong> scope.',
+    notice: '<strong>How do I browse all pages of this site?</strong><br>To browse the internal pages of this site with 100% fidelity and all animations preserved, capture it in Pluck using <strong>Entire site</strong> mode.',
     back: '← Back to the main page'
   }
 };

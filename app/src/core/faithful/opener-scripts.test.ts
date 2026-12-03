@@ -101,12 +101,13 @@ describe('Opener Scripts Security and Navigation (FIEL-01, FIEL-07 & Multi-Page)
     expect(sh).toContain('offline-fallback.html');
   });
 
-  it('generateOfflineFallbackHtml gera documento HTML válido e amigável orientando uso de Páginas vinculadas / Site inteiro', () => {
+  it('generateOfflineFallbackHtml gera documento HTML válido e amigável orientando uso do modo Site inteiro', () => {
     const fallback = generateOfflineFallbackHtml('ArtCraft', 'https://getartcraft.com', 'pt');
     expect(fallback).toContain('<!DOCTYPE html>');
     expect(fallback).toContain('Página não capturada neste pacote');
     expect(fallback).toContain('Esta página');
-    expect(fallback).toContain('Páginas vinculadas');
+    expect(fallback).not.toContain('Páginas vinculadas');
+    expect(fallback).not.toContain('FigCraft');
     expect(fallback).toContain('Site inteiro');
     expect(fallback).toContain('href="index.html"');
   });
