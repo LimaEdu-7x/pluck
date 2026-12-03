@@ -21,7 +21,7 @@ export interface AutoscrollOptions {
   onProgress?: (currentY: number, maxY: number, info?: AutoscrollProgressInfo) => void;
 
   // SPEC-v12: Rolagem Infinita e Limites
-  limitType?: InfiniteScrollLimitType; // 'screens' (padrão) | 'time' | 'unlimited'
+  limitType?: InfiniteScrollLimitType; // 'unlimited' (padrão, sem limite) | 'screens' | 'time'
   maxScreens?: number;                 // padrão: 10 telas
   maxTimeSeconds?: number;             // padrão: 60 s
   viewportHeight?: number;             // altura da tela (padrão: window.innerHeight || 800)
@@ -37,6 +37,8 @@ export interface AutoscrollResult {
   screensScrolled: number;
   isInfiniteScrollDetected: boolean;
   stoppedByUser: boolean;
+  /** Parou por rolagem infinita (regra do painel, 99510d2): o aviso sai no relatório da captura */
+  infiniteScrollStopped: boolean;
 }
 
 export async function performAutoscroll(
@@ -47,7 +49,7 @@ export async function performAutoscroll(
   const passes = options.passes || 1;
   const startTime = Date.now();
 
-  const limitType: InfiniteScrollLimitType = options.limitType || 'screens';
+  const limitType: InfiniteScrollLimitType = options.limitType || 'unlimited';
   const maxScreens = options.maxScreens !== undefined ? options.maxScreens : 10;
   const maxTimeSeconds = options.maxTimeSeconds !== undefined ? options.maxTimeSeconds : 60;
 
@@ -69,6 +71,11 @@ export async function performAutoscroll(
   let heightExpansions = 0;
   let isInfiniteScrollDetected = false;
   let stoppedByUser = false;
+  // Mesma regra do painel (runRealAutoscrollInTab): sem limite, a altura cresce 4+ vezes perto do fim e já há 10+ telas
+  const INFINITE_SCROLL_MIN_SCREENS = 10;
+  const INFINITE_SCROLL_GROWTH_THRESHOLD = 4;
+  let nearBottomGrowthCount = 0;
+  let infiniteScrollStopped = false;
 
   for (let pass = 0; pass < passes; pass++) {
     currentY = 0;
@@ -151,15 +158,27 @@ export async function performAutoscroll(
       // Atualiza a altura caso o site tenha carregado novos blocos dinamicamente (rolagem infinita)
       const newHeight = getDocumentHeight(options.initialHeight, options.getHeight);
       if (newHeight > docHeight) {
+        const wasNearBottom = currentY >= docHeight - viewportHeight;
         heightExpansions++;
         if (heightExpansions >= 2 || newHeight > initialDocHeight + viewportHeight) {
           isInfiniteScrollDetected = true;
         }
+        if (limitType === 'unlimited' && wasNearBottom) nearBottomGrowthCount++;
         docHeight = newHeight;
+      }
+
+      // Página que cresce sem parar perto do fim: para na 10ª tela e avisa. Página finita segue até o fim real.
+      if (
+        limitType === 'unlimited' &&
+        nearBottomGrowthCount >= INFINITE_SCROLL_GROWTH_THRESHOLD &&
+        Math.floor(currentY / viewportHeight) >= INFINITE_SCROLL_MIN_SCREENS
+      ) {
+        infiniteScrollStopped = true;
+        break;
       }
     }
 
-    if (stoppedByUser) {
+    if (stoppedByUser || infiniteScrollStopped) {
       break;
     }
 
@@ -199,7 +218,8 @@ export async function performAutoscroll(
     finalHeight: docHeight,
     screensScrolled: finalScreens,
     isInfiniteScrollDetected,
-    stoppedByUser
+    stoppedByUser,
+    infiniteScrollStopped
   };
 }
 

@@ -1186,6 +1186,9 @@ function populateStateData(state: UiState, data?: any) {
         if (data?.warnings?.networkLost) {
           warningParts.push('A conexão caiu durante a captura.');
         }
+        if (data?.warnings?.infiniteScroll) {
+          warningParts.push(t('infiniteScrollWarning', currentLang));
+        }
         if (warningParts.length > 0) {
           pHtmlWarn.textContent = warningParts.join(' ');
           pHtmlWarn.style.display = 'block';
@@ -1266,6 +1269,9 @@ function populateStateData(state: UiState, data?: any) {
         }
         if (data?.warnings?.networkLost) {
           warningParts.push('A conexão caiu durante a captura.');
+        }
+        if (data?.warnings?.infiniteScroll) {
+          warningParts.push(t('infiniteScrollWarning', currentLang));
         }
         if (warningParts.length > 0) {
           pZipWarn.textContent = warningParts.join(' ');

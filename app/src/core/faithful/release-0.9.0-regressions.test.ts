@@ -70,3 +70,65 @@ describe('QA 0.9.0 · estado pós-rolagem (ArtCraft)', () => {
     expect(res.totalScrolled).toBeGreaterThanOrEqual(0);
   });
 });
+
+describe('QA 0.9.0 · aviso de saída nos links para fora do ZIP', () => {
+  it('link externo em página de subpasta aponta para _saida/ relativo e o aviso volta para a página capturada', () => {
+    const exits = new Map<string, string>();
+    const out = rewriteHtmlDocument(
+      '<!DOCTYPE html><html><head></head><body><a href="https://github.com/x/y">GH</a></body></html>',
+      'https://site.exemplo.com/sobre/', 'sobre/index.html', new Map(), false, false, exits
+    );
+    const m = out.match(/href="(\.\.\/_saida\/[0-9a-f]{8}\.html)"/);
+    expect(m).not.toBeNull();
+    const exitPath = '_saida/' + m![1].split('_saida/')[1];
+    const exitHtml = exits.get(exitPath);
+    expect(exitHtml).toBeDefined();
+    expect(exitHtml).toContain('href="../sobre/index.html"'); // "Voltar" para a página capturada, relativa ao _saida/
+    expect(exitHtml).toContain('https://github.com/x/y');
+    expect(exitHtml).not.toMatch(/<script/i);
+  });
+
+  it('só http e https passam pelo aviso; outros esquemas ficam como estão', () => {
+    const exits = new Map<string, string>();
+    const out = rewriteHtmlDocument(
+      '<!DOCTYPE html><html><head></head><body><a href="ftp://arquivo.exemplo.com/x">F</a></body></html>',
+      'https://site.exemplo.com/', 'index.html', new Map(), false, false, exits
+    );
+    expect(exits.size).toBe(0);
+    expect(out).toContain('href="ftp://arquivo.exemplo.com/x"');
+  });
+
+  it('página gravada no ZIP continua apontando para o arquivo (não para o aviso)', () => {
+    const map = new Map<string, string>([['https://site.exemplo.com/sobre', 'sobre/index.html']]);
+    const exits = new Map<string, string>();
+    const out = rewriteHtmlDocument(
+      '<!DOCTYPE html><html><head></head><body><a href="/sobre">S</a></body></html>',
+      'https://site.exemplo.com/', 'index.html', map, false, false, exits
+    );
+    expect(out).toContain('href="sobre/index.html"');
+    expect(exits.size).toBe(0);
+  });
+});
+
+describe('QA 0.9.0 · motor grava os avisos de saída no ZIP', () => {
+  it('captureFaithfulSite põe _saida/*.html no ZIP e o link da página aponta para ele', async () => {
+    const { captureFaithfulSite } = await import('./faithful-engine');
+    const PAGE = 'https://site.exemplo.com/';
+    const HTML = '<!DOCTYPE html><html><head></head><body><a href="https://github.com/x/y">GH</a></body></html>';
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = (async () => ({ ok: false, status: 404 })) as any;
+    try {
+      const r: any = await captureFaithfulSite({
+        url: PAGE, html: HTML, mode: 'page', title: 'Site',
+        customResources: [{ url: PAGE, mimeType: 'text/html', statusCode: 200, data: HTML }]
+      } as any);
+      const names = Object.keys(r.files).filter((n) => n.startsWith('_saida/'));
+      expect(names.length).toBe(1);
+      const idx = new TextDecoder().decode(r.files['index.html']);
+      expect(idx).toContain(`href="${names[0]}"`);
+      expect(new TextDecoder().decode(r.files[names[0]])).toContain('https://github.com/x/y');
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
+});

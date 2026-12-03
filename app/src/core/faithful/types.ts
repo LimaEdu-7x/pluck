@@ -58,6 +58,7 @@ export interface FaithfulCaptureWarnings {
   networkLost?: boolean; // a rede caiu durante o crawl
   limitReached?: 'bytes' | 'files'; // teto atingido: o pacote foi cortado (aviso, nunca silêncio)
   skippedAssets?: number;          // itens que ficaram de fora do ZIP por causa do teto
+  infiniteScroll?: boolean;        // rolagem parou na regra de rolagem infinita (aviso ao usuário)
 }
 
 export interface FaithfulCaptureResult {

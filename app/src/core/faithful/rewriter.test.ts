@@ -294,7 +294,7 @@ describe('Rewriter Fiel: Reescrita Completa de Documento HTML e CSS', () => {
     expect(rewritten).not.toContain('href="offline-fallback.html"');
   });
 
-  it('redireciona links para domínios externos NÃO capturados para offline-fallback.html', () => {
+  it('links para domínios externos NÃO capturados passam pelo aviso de saída (nunca offline-fallback.html)', () => {
     const pageUrl = 'https://landonorris.com/';
     const html = `
       <html>
@@ -309,8 +309,8 @@ describe('Rewriter Fiel: Reescrita Completa de Documento HTML e CSS', () => {
 
     const rewritten = rewriteHtmlDocument(html, pageUrl, 'index.html', map);
 
-    // link de navegação externo sem arquivo: URL absoluta, nunca o fallback (que vira 127.0.0.1/offline-fallback.html)
-    expect(rewritten).toContain('href="https://landonorris.store/"');
+    // link externo sem arquivo: passa pelo aviso de saída (_saida/), nunca pelo fallback
+    expect(rewritten).toMatch(/href="_saida\/[0-9a-f]{8}\.html"/);
     expect(rewritten).not.toContain('href="offline-fallback.html"');
     expect(rewritten).not.toContain('data-pluck-uncaptured="true"');
   });
