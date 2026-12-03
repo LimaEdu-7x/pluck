@@ -79,8 +79,26 @@ export function stopLiveCaptureTimer(): void {
 }
 let autoscrollOn = true;
 export type ScrollLimitChoice = '10' | '30' | 'unlimited';
-export const DEFAULT_SCROLL_LIMIT_CHOICE: ScrollLimitChoice = '10';
+export const DEFAULT_SCROLL_LIMIT_CHOICE: ScrollLimitChoice = 'unlimited';
 let scrollLimitChoice: ScrollLimitChoice = DEFAULT_SCROLL_LIMIT_CHOICE;
+let infiniteScrollFallbackActive = false;
+
+function syncInfiniteScrollWarningBanners(): void {
+  const ids = [
+    'scrollInfiniteWarning',
+    'downInfiniteWarning',
+    'prontoZipInfiniteWarning',
+    'prontoHtmlInfiniteWarning'
+  ];
+  const msg = t('infiniteScrollWarning', currentLang);
+  for (const id of ids) {
+    const el = document.getElementById(id);
+    if (el) {
+      el.textContent = msg;
+      el.style.display = infiniteScrollFallbackActive ? 'block' : 'none';
+    }
+  }
+}
 
 function updateScrollLimitBadges(): void {
   const key =
@@ -788,7 +806,9 @@ export function setState(state: UiState, data?: any) {
     requestStopAndSaveRequested = false;
     isCapturePaused = false;
     isCaptureCancelled = false;
+    infiniteScrollFallbackActive = false;
   }
+  syncInfiniteScrollWarningBanners();
 
   const states: UiState[] = [
     'inicio',
@@ -2294,6 +2314,8 @@ async function executeCaptureFlow() {
   requestStopAndSaveRequested = false;
   isCapturePaused = false;
   isCaptureCancelled = false;
+  infiniteScrollFallbackActive = false;
+  syncInfiniteScrollWarningBanners();
 
   const lockedTabId = currentTabId;
   const lockedTabUrl = currentTabUrl;
@@ -2468,6 +2490,9 @@ export async function runRealAutoscrollInTab(
 
     let docHeight = Math.max(1000, initMetrics?.h || 1000);
     let currentY = 0;
+    const INFINITE_SCROLL_MIN_SCREENS = 10;
+    const INFINITE_SCROLL_GROWTH_THRESHOLD = 4;
+    let nearBottomGrowthCount = 0;
 
     while (
       (limitType === 'time' || currentY < docHeight) &&
@@ -2536,7 +2561,13 @@ export async function runRealAutoscrollInTab(
           args: [currentY, step]
         });
 
-        if (metrics && metrics.totalH > docHeight) docHeight = metrics.totalH;
+        const wasNearBottom = currentY >= docHeight - viewportHeight;
+        if (metrics && metrics.totalH > docHeight) {
+          if (limitType === 'unlimited' && wasNearBottom) {
+            nearBottomGrowthCount++;
+          }
+          docHeight = metrics.totalH;
+        }
 
         setState('rolando', {
           currentY: Math.min(currentY, docHeight),
@@ -2545,6 +2576,17 @@ export async function runRealAutoscrollInTab(
           intervalMs,
           imagesCount: metrics?.imgs || 0
         });
+
+        const screensNow = Math.floor(currentY / viewportHeight);
+        if (
+          limitType === 'unlimited' &&
+          nearBottomGrowthCount >= INFINITE_SCROLL_GROWTH_THRESHOLD &&
+          screensNow >= INFINITE_SCROLL_MIN_SCREENS
+        ) {
+          infiniteScrollFallbackActive = true;
+          syncInfiniteScrollWarningBanners();
+          break;
+        }
       } catch (stepErr) {
         // Ignora erro passageiro durante frames ocupados para não interromper a rolagem
       }
@@ -3760,6 +3802,7 @@ export function applyLanguage(pref?: LangPreference): LangCode {
     renderModeHelp(activeHelpMode);
   }
   updateScrollLimitBadges();
+  syncInfiniteScrollWarningBanners();
   renderFooterActions();
   return currentLang;
 }

@@ -162,7 +162,7 @@
         <div class="capture-mode-container" role="radiogroup" aria-label="Forma de captura" data-i18n-aria="captureMethodLabel">
           <div class="capture-mode-header-row">
             <h2 class="section-label" data-i18n="captureMethodLabel">FORMA DE CAPTURA</h2>
-            <button type="button" class="mode-badge action-badge scroll-limit-btn" id="btnConfigScroll" aria-label="Configurar limite de rolagem" data-i18n-aria="scrollConfigAria">Rolagem: 10 telas →</button>
+            <button type="button" class="mode-badge action-badge scroll-limit-btn" id="btnConfigScroll" aria-label="Configurar limite de rolagem" data-i18n-aria="scrollConfigAria">Rolagem: Sem limite →</button>
           </div>
           
           <div class="capture-option-row selected" id="optAutoRow" tabindex="0" role="radio" aria-checked="true">
@@ -263,7 +263,7 @@
             <div class="toggle-texts">
               <span class="act-title" data-i18n="scrollSiteRowTitle">Limite de rolagem por página</span>
             </div>
-            <button type="button" class="mode-badge action-badge scroll-limit-btn" id="btnSiteScrollOptions" aria-label="Configurar limite de rolagem" data-i18n-aria="scrollConfigAria">Rolagem: 10 telas →</button>
+            <button type="button" class="mode-badge action-badge scroll-limit-btn" id="btnSiteScrollOptions" aria-label="Configurar limite de rolagem" data-i18n-aria="scrollConfigAria">Rolagem: Sem limite →</button>
           </div>
         </div>
 
@@ -345,16 +345,13 @@
 
         <!-- 2.3 Subview Opções de Rolagem Infinita -->
         <div class="options-subview is-list" id="subview-opcoes-rolagem" role="radiogroup" aria-label="Opções de rolagem" style="display: none;">
-          <div class="card interactive mode-card selected" id="scrollCardScreens" data-val="10" role="radio" aria-checked="true" tabindex="0">
-            <div class="scroll-card-row is-spread">
-              <div class="scroll-card-row">
-                <div class="radio-circle active"><div class="radio-dot"></div></div>
-                <div>
-                  <div class="act-title" data-i18n="scrollCard10Title">Rolar até 10 telas</div>
-                  <div class="desc-text" data-i18n="scrollCard10Desc">Ideal para a maioria dos sites, cobrindo os posts e seções principais.</div>
-                </div>
+          <div class="card interactive mode-card" id="scrollCardScreens" data-val="10" role="radio" aria-checked="false" tabindex="-1">
+            <div class="scroll-card-row">
+              <div class="radio-circle"></div>
+              <div>
+                <div class="act-title" data-i18n="scrollCard10Title">Rolar até 10 telas</div>
+                <div class="desc-text" data-i18n="scrollCard10Desc">Ideal para a maioria dos sites, cobrindo os posts e seções principais.</div>
               </div>
-              <span class="badge badge-subtle" data-i18n="modeZipBadge">PADRÃO</span>
             </div>
           </div>
 
@@ -368,20 +365,23 @@
             </div>
           </div>
 
-          <div class="card interactive mode-card" id="scrollCardUnlimited" data-val="999" role="radio" aria-checked="false" tabindex="-1">
-            <div class="scroll-card-row">
-              <div class="radio-circle"></div>
-              <div>
-                <div class="act-title" data-i18n="scrollCardUnlimTitle">Sem limite (até o fim)</div>
-                <div class="desc-text" data-i18n="scrollCardUnlimDesc">Rola até não haver mais conteúdo novo ou até você clicar em Parar.</div>
+          <div class="card interactive mode-card selected" id="scrollCardUnlimited" data-val="999" role="radio" aria-checked="true" tabindex="0">
+            <div class="scroll-card-row is-spread">
+              <div class="scroll-card-row">
+                <div class="radio-circle active"><div class="radio-dot"></div></div>
+                <div>
+                  <div class="act-title" data-i18n="scrollCardUnlimTitle">Sem limite (até o fim)</div>
+                  <div class="desc-text" data-i18n="scrollCardUnlimDesc">Rola até não haver mais conteúdo novo ou até você clicar em Parar.</div>
+                </div>
               </div>
+              <span class="badge badge-subtle" data-i18n="modeZipBadge">PADRÃO</span>
             </div>
           </div>
 
           <div class="chips-selector sr-only" id="scrollLimitChips" role="radiogroup" aria-label="Limite de rolagem">
-            <button type="button" class="chip-option active" data-val="10" role="radio" aria-checked="true" tabindex="0">10 telas</button>
+            <button type="button" class="chip-option" data-val="10" role="radio" aria-checked="false" tabindex="-1">10 telas</button>
             <button type="button" class="chip-option" data-val="30" role="radio" aria-checked="false" tabindex="-1">30s</button>
-            <button type="button" class="chip-option" data-val="999" role="radio" aria-checked="false" tabindex="-1">Sem limite</button>
+            <button type="button" class="chip-option active" data-val="999" role="radio" aria-checked="true" tabindex="0">Sem limite</button>
           </div>
         </div>
 
@@ -420,6 +420,9 @@
             <span class="m-val" id="cntTime">00:00</span>
           </div>
         </div>
+        <div id="downInfiniteWarning" class="infinite-scroll-warning" role="status" style="display: none;" data-i18n="infiniteScrollWarning">
+          Rolagem infinita detectada: captura limitada a 10 telas para evitar travamento.
+        </div>
       </section>
 
       <!-- 3b. ROLANDO VIEW (Autoscroll compatível com v12) -->
@@ -446,6 +449,9 @@
             <span class="m-lbl" data-i18n="lblScrollSteps">Passos de rolagem:</span>
             <span class="m-val" id="scrollStepsCount">0 passos</span>
           </div>
+        </div>
+        <div id="scrollInfiniteWarning" class="infinite-scroll-warning" role="status" style="display: none;" data-i18n="infiniteScrollWarning">
+          Rolagem infinita detectada: captura limitada a 10 telas para evitar travamento.
         </div>
       </section>
 
@@ -545,6 +551,9 @@
             <div class="section-label" id="prontoZipMeta" style="display: none;"></div>
           </div>
           <div id="prontoZipWarning" class="pronto-warning panel-inset is-danger" style="display: none;"></div>
+          <div id="prontoZipInfiniteWarning" class="infinite-scroll-warning" role="status" style="display: none;" data-i18n="infiniteScrollWarning">
+            Rolagem infinita detectada: captura limitada a 10 telas para evitar travamento.
+          </div>
         </div>
       </section>
 
@@ -571,6 +580,9 @@
           </div>
           <span id="prontoHtmlMeta" style="display: none;"></span>
           <div id="prontoHtmlWarning" class="pronto-warning panel-inset is-danger" style="display: none;"></div>
+          <div id="prontoHtmlInfiniteWarning" class="infinite-scroll-warning" role="status" style="display: none;" data-i18n="infiniteScrollWarning">
+            Rolagem infinita detectada: captura limitada a 10 telas para evitar travamento.
+          </div>
         </div>
       </section>
 

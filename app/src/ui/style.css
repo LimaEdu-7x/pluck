@@ -1668,6 +1668,17 @@ input[type="checkbox"]:focus-visible {
   flex-shrink: 0;
 }
 
+.infinite-scroll-warning {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.12);
+  color: #FCD34D;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
 .scroll-card-row {
   display: flex;
   align-items: flex-start;

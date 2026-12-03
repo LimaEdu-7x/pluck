@@ -225,59 +225,115 @@ describe('Release 0.9.0 UI: Versão, i18n, Ajuda (?), Checkboxes e Aviso de Saí
     });
   });
 
-  describe('(6) Opções de rolagem acessíveis + Sem limite chega ao fim da página', () => {
-    it('botão de rolagem visível no início e em Opções de Site inteiro mostra escolha em PT/EN e abre subview-opcoes-rolagem', () => {
-      expect(DEFAULT_SCROLL_LIMIT_CHOICE).toBe('10');
+  describe('(6) Opções de rolagem acessíveis + Sem limite (finita longa, lazy curto, infinita)', () => {
+    it('padrão é Sem limite e botão de rolagem mostra escolha em PT/EN no início e em Opções de Site inteiro', () => {
+      expect(DEFAULT_SCROLL_LIMIT_CHOICE).toBe('unlimited');
       setupDom('pt-BR');
 
       const btnMain = document.getElementById('btnConfigScroll') as HTMLButtonElement;
       const btnSite = document.getElementById('btnSiteScrollOptions') as HTMLButtonElement;
       expect(btnMain).not.toBeNull();
       expect(btnSite).not.toBeNull();
-      expect(btnMain.textContent).toBe('Rolagem: 10 telas →');
+      expect(btnMain.textContent).toBe('Rolagem: Sem limite →');
 
-      // Abre pelo teclado (Enter) e escolhe Sem limite
+      // Abre pelo teclado (Enter) e troca para 10 telas
       btnMain.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
       expect(document.getElementById('view-opcoes')?.classList.contains('active')).toBe(true);
       expect((document.getElementById('subview-opcoes-rolagem') as HTMLElement).style.display).toBe('flex');
 
-      const cardUnlimited = document.getElementById('scrollCardUnlimited') as HTMLElement;
-      cardUnlimited.click();
-      expect(btnMain.textContent).toBe('Rolagem: Sem limite →');
-      expect(btnSite.textContent).toBe('Rolagem: Sem limite →');
+      const cardScreens = document.getElementById('scrollCardScreens') as HTMLElement;
+      cardScreens.click();
+      expect(btnMain.textContent).toBe('Rolagem: 10 telas →');
+      expect(btnSite.textContent).toBe('Rolagem: 10 telas →');
 
       // Troca idioma para EN -> rótulo acompanha
       (document.querySelector('#settingsPopover [data-lang="en"]') as HTMLButtonElement).click();
-      expect(btnMain.textContent).toBe('Scroll: Unlimited →');
+      expect(btnMain.textContent).toBe('Scroll: 10 screens →');
 
       setScrollLimitChoice(DEFAULT_SCROLL_LIMIT_CHOICE);
     });
 
-    it('Sem limite faz runRealAutoscrollInTab rolar além de 10 telas (8000 px) até o fim da página (10000 px)', async () => {
+    it('caso 1 — página finita longa (16000 px): Sem limite rola até o fim sem aviso de rolagem infinita', async () => {
       setupDom('pt-BR');
       const scrolledYs: number[] = [];
       (globalThis as any).chrome.scripting = {
         executeScript: vi.fn().mockImplementation(async ({ args }: any) => {
-          if (!args) {
-            return [{ result: { h: 10000, y: 0, imgs: 5 } }];
-          }
+          if (!args) return [{ result: { h: 16000, y: 0, imgs: 5 } }];
           const targetY = args[0] as number;
           scrolledYs.push(targetY);
-          return [{ result: { totalH: 10000, actualY: targetY, imgs: 5 } }];
+          return [{ result: { totalH: 16000, actualY: targetY, imgs: 5 } }];
         })
       };
 
-      // 1) Padrão (10 telas = 8000 px) para em 8000
-      setScrollLimitChoice('10');
-      await runRealAutoscrollInTab(10, { ...getActiveAutoscrollOptions(), intervalMs: 1 });
-      expect(Math.max(...scrolledYs)).toBe(8000);
-
-      // 2) Sem limite vai até 10000 px (fim da página)
-      scrolledYs.length = 0;
       setScrollLimitChoice('unlimited');
-      expect(getActiveAutoscrollOptions().limitType).toBe('unlimited');
       await runRealAutoscrollInTab(10, { ...getActiveAutoscrollOptions(), intervalMs: 1 });
-      expect(Math.max(...scrolledYs)).toBe(10000);
+      expect(Math.max(...scrolledYs)).toBe(16000);
+      expect((document.getElementById('scrollInfiniteWarning') as HTMLElement).style.display).toBe('none');
+    });
+
+    it('caso 2 — lazy-load que cresce pouco (2 vezes): não dispara aviso e rola até o fim real (10400 px)', async () => {
+      setupDom('pt-BR');
+      let currentDocH = 6000;
+      let growths = 0;
+      const scrolledYs: number[] = [];
+      (globalThis as any).chrome.scripting = {
+        executeScript: vi.fn().mockImplementation(async ({ args }: any) => {
+          if (!args) return [{ result: { h: currentDocH, y: 0, imgs: 5 } }];
+          const targetY = args[0] as number;
+          scrolledYs.push(targetY);
+          if (targetY >= currentDocH - 800 && growths < 2) {
+            growths++;
+            currentDocH += 2200; // 6000 -> 8200 -> 10400 e para
+          }
+          return [{ result: { totalH: currentDocH, actualY: targetY, imgs: 5 } }];
+        })
+      };
+
+      setScrollLimitChoice('unlimited');
+      await runRealAutoscrollInTab(10, { ...getActiveAutoscrollOptions(), intervalMs: 1 });
+      expect(Math.max(...scrolledYs)).toBe(10400);
+      expect((document.getElementById('scrollInfiniteWarning') as HTMLElement).style.display).toBe('none');
+    });
+
+    it('caso 3 — rolagem infinita: cai para limite de 10 telas, para e exibe aviso PT/EN no progresso e no Pronto', async () => {
+      setupDom('pt-BR');
+      let currentDocH = 4000;
+      const scrolledYs: number[] = [];
+      (globalThis as any).chrome.scripting = {
+        executeScript: vi.fn().mockImplementation(async ({ args }: any) => {
+          if (!args) return [{ result: { h: currentDocH, y: 0, imgs: 5 } }];
+          const targetY = args[0] as number;
+          scrolledYs.push(targetY);
+          if (targetY >= currentDocH - 800) {
+            currentDocH += 1600; // continua crescendo indefinidamente
+          }
+          return [{ result: { totalH: currentDocH, actualY: targetY, imgs: 5 } }];
+        })
+      };
+
+      setScrollLimitChoice('unlimited');
+      await runRealAutoscrollInTab(10, { ...getActiveAutoscrollOptions(), intervalMs: 1 });
+
+      // Parou assim que passou de 10 telas (8000 px) + detecção, sem ir ao infinito
+      const maxY = Math.max(...scrolledYs);
+      expect(maxY).toBeGreaterThanOrEqual(8000);
+      expect(maxY).toBeLessThan(15000);
+
+      const scrollWarn = document.getElementById('scrollInfiniteWarning') as HTMLElement;
+      expect(scrollWarn.style.display).toBe('block');
+      expect(scrollWarn.textContent).toContain('Rolagem infinita detectada');
+
+      setState('baixando');
+      const downWarn = document.getElementById('downInfiniteWarning') as HTMLElement;
+      expect(downWarn.style.display).toBe('block');
+
+      setState('pronto', { filename: 'site-fiel.zip' });
+      const prontoWarn = document.getElementById('prontoZipInfiniteWarning') as HTMLElement;
+      expect(prontoWarn.style.display).toBe('block');
+
+      // Em EN também traduz o aviso
+      (document.querySelector('#settingsPopover [data-lang="en"]') as HTMLButtonElement).click();
+      expect(prontoWarn.textContent).toContain('Infinite scroll detected');
 
       setScrollLimitChoice(DEFAULT_SCROLL_LIMIT_CHOICE);
     });
