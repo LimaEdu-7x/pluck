@@ -56,9 +56,10 @@ Todo ZIP gerado nos modos **Esta página** e **Site inteiro** inclui o **`abrir.
 ## Limitações honestas
 
 - Não acessa páginas internas do navegador (`chrome://`, `edge://`, lojas de extensões).
-- Não captura áreas protegidas por login/autenticação nem transmissões com proteção DRM.
-- Recursos dependentes de servidor (buscas dinâmicas, envio de formulários e APIs ao vivo) não funcionam offline.
-- Alguns sites com animações ou cenas complexas controladas por script podem não reproduzir exatamente igual fora do site original.
+- Alguns sites com animações montadas por script ficam parados na cópia (animações de rolagem e elementos 3D podem não reproduzir).
+- Não captura áreas com login, transmissões com DRM nem recursos dependentes de servidor (busca, formulários, pagamentos e APIs).
+- O modo Automático recarrega a página antes de capturar (use **Gravação manual** para manter menus ou abas abertos); conteúdo da sua sessão montado por script pode não ir.
+- Em rolagem infinita, a captura para em 10 telas e exibe aviso em PT/EN.
 
 ## Privacidade e permissões
 

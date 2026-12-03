@@ -56,17 +56,17 @@ export const MODE_HELP_CONTENT: Record<LangCode, Record<'zip' | 'html' | 'site' 
       title: 'Esta página (cópia fiel)',
       badge: 'PADRÃO',
       captures: [
-        'HTML da página viva após rolagem ou gravação manual.',
-        'Estilos CSS, fontes, imagens, vetores SVG, áudios e vídeos carregados.',
-        'Scripts de animação e interação (modo fiel) + abrir.bat e abrir.ps1 para abrir localmente.'
+        'HTML da página após rolagem automática ou gravação manual, estilos CSS, fontes, imagens, vetores SVG, áudios e vídeos carregados.',
+        'Inclui abrir.bat, abrir.ps1 e abrir.sh para abrir localmente, além de aviso ao clicar em links externos fora do ZIP.'
       ],
       doesNotCapture: [
-        'Páginas internas atrás de login ou resultados de busca/formulários no servidor.',
-        'Vídeos protegidos por DRM ou transmissões segmentadas (HLS).',
-        'Recursos de rede que não tenham sido carregados durante a rolagem ou interação.'
+        'Alguns sites com animações montadas por script ficam parados na cópia (animações de rolagem e elementos 3D podem não reproduzir).',
+        'Áreas com login, busca, formulários, pagamentos e recursos que dependem de servidor.',
+        'O modo Automático recarrega a página antes de capturar (use Gravação manual para manter menus e abas abertos); conteúdo da sua sessão montado por script pode não ir.'
       ],
       limits: [
-        'Até 2.000 recursos e 150 MB por captura (ou o teto configurado na sessão).'
+        'Rolagem padrão Sem limite; se detectar rolagem infinita, para em 10 telas e avisa.',
+        'Teto técnico: até 2.000 recursos e 150 MB por captura (ou o teto configurado na sessão).'
       ]
     },
     html: {
@@ -77,11 +77,12 @@ export const MODE_HELP_CONTENT: Record<LangCode, Record<'zip' | 'html' | 'site' 
         'Estrutura limpa sem scripts embutidos.'
       ],
       doesNotCapture: [
-        'Scripts dinâmicos, cenas WebGL/3D interativas e animações baseadas em JS.',
-        'Arquivos locais de CSS, fontes, imagens ou vídeos (os endereços continuam apontando para o site original e precisam de internet).'
+        'Animações, rolagem interativa, elementos 3D/WebGL e conteúdo da sua sessão montado por script.',
+        'Arquivos locais de CSS, fontes, imagens ou vídeos (links continuam apontando para o site original e precisam de internet).',
+        'Áreas com login, busca, formulários, pagamentos e ações de servidor.'
       ],
       limits: [
-        'Captura apenas a página atual.',
+        'Captura apenas a página atual; rolagem automática padrão Sem limite para em 10 telas em rolagem infinita.',
         'Sujeito ao limite de memória da aba aberta.'
       ]
     },
@@ -89,16 +90,16 @@ export const MODE_HELP_CONTENT: Record<LangCode, Record<'zip' | 'html' | 'site' 
       title: 'Site inteiro',
       badge: 'CRAWLER',
       captures: [
-        'A página inicial e páginas internas alcançadas por links do mesmo site.',
-        'Estilos CSS, fontes, imagens, scripts e scripts de abertura local (abrir.bat / abrir.ps1) em um ZIP.'
+        'A página inicial e páginas internas ligadas por links do mesmo site, com estilos, fontes, imagens e scripts.',
+        'Inclui abrir.bat, abrir.ps1 e abrir.sh no ZIP, além de aviso ao clicar em links externos.'
       ],
       doesNotCapture: [
-        'Domínios externos (salvo confirmação explícita do usuário).',
-        'Áreas protegidas por login, buscas dinâmicas ou ações dependentes de servidor.',
-        'Páginas além do limite de páginas ou de profundidade configurado.'
+        'Alguns sites com animações montadas por script ficam parados na cópia (rolagem e elementos 3D podem não reproduzir).',
+        'Login, busca, formulários, pagamentos e qualquer recurso dependente de servidor.',
+        'O modo Automático recarrega a página; conteúdo da sua sessão montado por script e domínios externos não confirmados podem não ir.'
       ],
       limits: [
-        'Padrão: até 20 páginas em 2 níveis de profundidade (configurável em Opções até Sem limite).',
+        'Padrão: até 20 páginas em 2 níveis (configurável em Opções até Sem limite); rolagem infinita para em 10 telas.',
         'Teto técnico do crawler: até 2.000 recursos e 200 MB.'
       ]
     },
@@ -110,12 +111,13 @@ export const MODE_HELP_CONTENT: Record<LangCode, Record<'zip' | 'html' | 'site' 
         'Organiza os arquivos em pastas separadas (/IMAGENS, /VETORES, /VIDEOS, /AUDIOS) dentro de um ZIP.'
       ],
       doesNotCapture: [
-        'O HTML, layout, fontes ou scripts da página.',
-        'Vídeos com DRM ou streaming segmentado.',
-        'Arquivos que excedam o tamanho máximo configurado.'
+        'O HTML, layout, fontes, animações por script ou elementos 3D da página.',
+        'Vídeos com DRM/streaming segmentado, nem áreas atrás de login, busca, formulários ou pagamentos.',
+        'O modo Automático recarrega a página (use Gravação manual para manter menus/abas abertos); mídia montada por script na sessão pode não ir.'
       ],
       limits: [
-        'Padrão: até 200 arquivos e 50 MB por arquivo (configurável em Filtros até Sem limite).'
+        'Padrão: até 200 arquivos e 50 MB por arquivo (configurável em Filtros até Sem limite).',
+        'Rolagem infinita para em 10 telas e avisa.'
       ]
     }
   },
@@ -124,17 +126,17 @@ export const MODE_HELP_CONTENT: Record<LangCode, Record<'zip' | 'html' | 'site' 
       title: 'This page (faithful copy)',
       badge: 'DEFAULT',
       captures: [
-        'Live page HTML after automatic scrolling or manual recording.',
-        'CSS stylesheets, fonts, images, SVG vectors, audio and loaded videos.',
-        'Animation and interaction scripts (faithful mode) + abrir.bat and abrir.ps1 to open locally.'
+        'Page HTML after automatic scrolling or manual recording, CSS stylesheets, fonts, images, SVG vectors, audio, and loaded videos.',
+        'Includes abrir.bat, abrir.ps1, and abrir.sh for local viewing, plus an exit warning when clicking external links outside the ZIP.'
       ],
       doesNotCapture: [
-        'Internal pages behind login or server-side search/form results.',
-        'DRM-protected videos or segmented streams (HLS).',
-        'Network resources that were not loaded during scrolling or interaction.'
+        'Some sites with script-built animations stay static in the copy (scroll-linked animations and 3D elements may not replay).',
+        'Login areas, search, forms, payments, and server-dependent features.',
+        'Automatic mode reloads the page before capturing (use Manual recording to keep menus/tabs open); script-built session content may not be included.'
       ],
       limits: [
-        'Up to 2,000 resources and 150 MB per capture (or the configured session cap).'
+        'Default scroll is Unlimited; if infinite scroll is detected, it stops at 10 screens and warns.',
+        'Technical cap: up to 2,000 resources and 150 MB per capture (or the configured session cap).'
       ]
     },
     html: {
@@ -145,11 +147,12 @@ export const MODE_HELP_CONTENT: Record<LangCode, Record<'zip' | 'html' | 'site' 
         'Clean markup with embedded scripts removed.'
       ],
       doesNotCapture: [
-        'Dynamic scripts, interactive WebGL/3D scenes, and JS-driven animations.',
-        'Local copies of CSS, fonts, images, or videos (links remain pointing to the original site and require internet).'
+        'Animations, interactive scroll, 3D/WebGL elements, and script-built session content.',
+        'Local copies of CSS, fonts, images, or videos (links remain pointing to the original site and require internet).',
+        'Login areas, search, forms, payments, and server-side actions.'
       ],
       limits: [
-        'Captures only the current page.',
+        'Captures only the current page; default Unlimited scroll stops at 10 screens on infinite scroll.',
         'Subject to the open tab memory limit.'
       ]
     },
@@ -157,16 +160,16 @@ export const MODE_HELP_CONTENT: Record<LangCode, Record<'zip' | 'html' | 'site' 
       title: 'Entire site',
       badge: 'CRAWLER',
       captures: [
-        'The starting page and internal pages reached via same-site links.',
-        'CSS, fonts, images, scripts, and local launcher scripts (abrir.bat / abrir.ps1) inside one ZIP.'
+        'The starting page and internal pages reached via same-site links, with styles, fonts, images, and scripts.',
+        'Includes abrir.bat, abrir.ps1, and abrir.sh in the ZIP, plus an exit warning on external links.'
       ],
       doesNotCapture: [
-        'External domains (unless explicitly confirmed by the user).',
-        'Login-protected areas, dynamic searches, or server-dependent actions.',
-        'Pages beyond the configured page count or link depth.'
+        'Some sites with script-built animations stay static in the copy (scroll and 3D elements may not replay).',
+        'Login, search, forms, payments, and any server-dependent feature.',
+        'Automatic mode reloads the page; script-built session content and unconfirmed external domains may not be included.'
       ],
       limits: [
-        'Default: up to 20 pages across 2 link levels (configurable in Options up to Unlimited).',
+        'Default: up to 20 pages across 2 levels (configurable in Options up to Unlimited); infinite scroll stops at 10 screens.',
         'Technical crawler cap: up to 2,000 resources and 200 MB.'
       ]
     },
@@ -178,12 +181,13 @@ export const MODE_HELP_CONTENT: Record<LangCode, Record<'zip' | 'html' | 'site' 
         'Organizes files into separate folders (/IMAGENS, /VETORES, /VIDEOS, /AUDIOS) inside a ZIP.'
       ],
       doesNotCapture: [
-        'Page HTML, layout, fonts, or scripts.',
-        'DRM-protected videos or segmented streams.',
-        'Files exceeding the configured maximum file size.'
+        'Page HTML, layout, fonts, script-driven animations, or 3D elements.',
+        'DRM-protected videos/segmented streams, or areas behind login, search, forms, or payments.',
+        'Automatic mode reloads the page (use Manual recording to keep menus/tabs open); script-built session media may not be included.'
       ],
       limits: [
-        'Default: up to 200 items and 50 MB per file (configurable in Filters up to Unlimited).'
+        'Default: up to 200 items and 50 MB per file (configurable in Filters up to Unlimited).',
+        'Infinite scroll stops at 10 screens and warns.'
       ]
     }
   }
