@@ -18,7 +18,7 @@
             <path fill="#FF6B3D" d="M170 30H214A12 12 0 0 1 226 42V86A12 12 0 0 1 206 94L162 50A12 12 0 0 1 170 30Z"/>
           </svg>
           <span class="brand-name">Pluck</span>
-          <span class="brand-ver" id="brandTag">v0.9.0</span>
+          <span class="brand-ver" id="brandTag">v0.9.1</span>
         </div>
 
         <a href="https://github.com/LimaEdu-7x/pluck" target="_blank" rel="noopener noreferrer" class="btn-github" id="btnGitHub" aria-label="Abrir o repositório no GitHub" title="Abrir o repositório no GitHub" data-i18n-aria="githubAria" data-i18n-title="githubAria">
@@ -223,7 +223,7 @@
       <!-- 2. TELA OPÇÕES (v12) -->
       <section class="view-state" id="view-opcoes" aria-label="Opções de Captura">
         <div class="state-head">
-          <div class="badge badge-subtle options-detected-badge" id="optionsDetectedBadge">+ DETECTADO NA PÁGINA</div>
+          <div class="badge badge-subtle options-detected-badge" id="optionsDetectedBadge" data-i18n="optionsDetected">+ DETECTADO NA PÁGINA</div>
           <h1 class="title-display" id="optionsViewTitle">Opções de Site inteiro</h1>
           <p class="desc-text" id="optionsViewSub">Defina até onde o Pluck segue os links internos do site.</p>
         </div>
@@ -379,9 +379,9 @@
           </div>
 
           <div class="chips-selector sr-only" id="scrollLimitChips" role="radiogroup" aria-label="Limite de rolagem">
-            <button type="button" class="chip-option" data-val="10" role="radio" aria-checked="false" tabindex="-1">10 telas</button>
+            <button type="button" class="chip-option" data-val="10" role="radio" aria-checked="false" tabindex="-1" data-i18n="scrollChoice10">10 telas</button>
             <button type="button" class="chip-option" data-val="30" role="radio" aria-checked="false" tabindex="-1">30s</button>
-            <button type="button" class="chip-option active" data-val="999" role="radio" aria-checked="true" tabindex="0">Sem limite</button>
+            <button type="button" class="chip-option active" data-val="999" role="radio" aria-checked="true" tabindex="0" data-i18n="unlimited">Sem limite</button>
           </div>
         </div>
 
@@ -481,23 +481,23 @@
               <div class="ring-pulse-red"></div>
               <div class="dot-core-red"></div>
             </div>
-            <span>GRAVAÇÃO ATIVA NA PÁGINA</span>
+            <span data-i18n="recActiveEyebrow">GRAVAÇÃO ATIVA NA PÁGINA</span>
           </div>
-          <h1 class="title-display">Interaja com a página</h1>
-          <p class="desc-text">Abra menus, clique nas abas da própria página e role. O que aparecer entra na cópia.</p>
+          <h1 class="title-display" data-i18n="recActiveTitle">Interaja com a página</h1>
+          <p class="desc-text" data-i18n="recActiveDesc">Abra menus, clique nas abas da própria página e role. O que aparecer entra na cópia.</p>
         </div>
 
         <!-- TIMER DE GRAVAÇÃO -->
         <div class="panel-card is-danger rec-timer">
-          <div class="section-label">TEMPO GRAVADO</div>
+          <div class="section-label" data-i18n="recTimeLabel">TEMPO GRAVADO</div>
           <div class="rec-timer-value" id="gravandoTimer">00:00</div>
-          <div class="card-text" id="gravandoInteracoes">Interações e cliques capturados ao vivo</div>
+          <div class="card-text" id="gravandoInteracoes" data-i18n="recInteractionsSub">Interações e cliques capturados ao vivo</div>
           <span id="gravandoTitle" style="display: none;"></span>
           <span id="gravandoUrl" style="display: none;"></span>
         </div>
 
         <div class="panel-inset is-muted">
-          <strong>Só nesta página:</strong> se você mudar de endereço ou de aba, a gravação para e você escolhe entre salvar o que já gravou ou recomeçar.<span id="gravandoScopeDomain" hidden></span>
+          <strong data-i18n="recOnlyThisPageStrong">Só nesta página:</strong><span data-i18n="recOnlyThisPageBody"> se você mudar de endereço ou de aba, a gravação para e você escolhe entre salvar o que já gravou ou recomeçar.</span><span id="gravandoScopeDomain" hidden></span>
         </div>
       </section>
 
@@ -506,9 +506,9 @@
         <div class="state-head">
           <div class="state-eyebrow is-danger">
             <svg class="tabler-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M5 19h14a2 2 0 0 0 1.84 -2.75l-7.1 -12.25a2 2 0 0 0 -3.5 0l-7.1 12.25a2 2 0 0 0 1.75 2.75"/></svg>
-            <span id="gravacaoErroSuper">PÁGINA ALTERADA</span>
+            <span id="gravacaoErroSuper" data-i18n="recErrEyebrow">PÁGINA ALTERADA</span>
           </div>
-          <h1 class="title-display" id="gravacaoErroTitle">Você saiu da página</h1>
+          <h1 class="title-display" id="gravacaoErroTitle" data-i18n="recErrTitle">Você saiu da página</h1>
         </div>
 
         <!-- CARTÃO DE MENSAGEM DA SPEC -->
@@ -517,12 +517,12 @@
             A gravação vale só para a página onde começou. Você saiu do <strong class="is-underlined" id="gravacaoErroOrigem">endereço original</strong> para outro.
           </div>
           <div class="panel-inset" id="gravacaoErroPreservadaBox" style="display: none;">
-            <div class="section-label" id="gravacaoErroPreservadaLabel">Gravação preservada:</div>
+            <div class="section-label" id="gravacaoErroPreservadaLabel" data-i18n="recErrPreserved">Gravação preservada:</div>
             <div id="gravacaoErroPreservada"></div>
           </div>
         </div>
 
-        <div class="desc-text" id="gravacaoErroSub">
+        <div class="desc-text" id="gravacaoErroSub" data-i18n="recErrSub">
           Salve o que já gravou ou recomece na página original.
         </div>
       </section>
@@ -612,7 +612,7 @@
           <span class="desc-text" id="permScopeText" data-i18n="permScopeDefault">Para o modo Site inteiro</span>
         </div>
         <div class="panel-card">
-          <p class="card-text">Para seguir os links internos de <strong id="permDomain">este domínio</strong>, o navegador precisa liberar o acesso do Pluck a ele. Nada sai do seu navegador.</p>
+          <p class="card-text"><span data-i18n="permBodyPrefix">Para seguir os links internos de</span> <strong id="permDomain" data-i18n="permDomainDefault">este domínio</strong><span data-i18n="permBodySuffix">, o navegador precisa liberar o acesso do Pluck a ele. Nada sai do seu navegador.</span></p>
         </div>
       </section>
 

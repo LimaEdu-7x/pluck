@@ -11,6 +11,7 @@ import {
   setScrollLimitChoice,
   runRealAutoscrollInTab
 } from './sidepanel';
+import { formatFichaStamp } from './ui-helpers';
 import { generateExitWarningHtml } from './exit-warning';
 
 describe('Release 0.9.0 UI: Versão, i18n, Ajuda (?), Checkboxes e Aviso de Saída', () => {
@@ -26,7 +27,7 @@ describe('Release 0.9.0 UI: Versão, i18n, Ajuda (?), Checkboxes e Aviso de Saí
     (globalThis as any).chrome = {
       runtime: {
         id: 'pluck-test-ext',
-        getManifest: () => ({ version: '0.9.0' }),
+        getManifest: () => ({ version: '0.9.1' }),
         sendMessage: vi.fn()
       },
       tabs: {
@@ -55,22 +56,22 @@ describe('Release 0.9.0 UI: Versão, i18n, Ajuda (?), Checkboxes e Aviso de Saí
   });
 
   describe('(1) Versão completa X.Y.Z no cabeçalho, manifest, package e lock', () => {
-    it('exibe v0.9.0 completo no #brandTag lido do manifest', () => {
+    it('exibe v0.9.1 completo no #brandTag lido do manifest', () => {
       setupDom('pt-BR');
       const brandTag = document.getElementById('brandTag');
-      expect(brandTag?.textContent).toBe('v0.9.0');
+      expect(brandTag?.textContent).toBe('v0.9.1');
     });
 
-    it('manifest.json, package.json e package-lock.json estão na versão 0.9.0', () => {
+    it('manifest.json, package.json e package-lock.json estão na versão 0.9.1', () => {
       const appRoot = path.resolve(__dirname, '../..');
       const manifest = JSON.parse(fs.readFileSync(path.join(appRoot, 'manifest.json'), 'utf-8'));
       const pkg = JSON.parse(fs.readFileSync(path.join(appRoot, 'package.json'), 'utf-8'));
       const lock = JSON.parse(fs.readFileSync(path.join(appRoot, 'package-lock.json'), 'utf-8'));
 
-      expect(manifest.version).toBe('0.9.0');
-      expect(pkg.version).toBe('0.9.0');
-      expect(lock.version).toBe('0.9.0');
-      expect(lock.packages[''].version).toBe('0.9.0');
+      expect(manifest.version).toBe('0.9.1');
+      expect(pkg.version).toBe('0.9.1');
+      expect(lock.version).toBe('0.9.1');
+      expect(lock.packages[''].version).toBe('0.9.1');
     });
   });
 
@@ -347,6 +348,98 @@ describe('Release 0.9.0 UI: Versão, i18n, Ajuda (?), Checkboxes e Aviso de Saí
       expect(prontoWarn.textContent).toContain('Infinite scroll detected');
 
       setScrollLimitChoice(DEFAULT_SCROLL_LIMIT_CHOICE);
+    });
+  });
+
+  describe('(7) Cobertura total de EN: nenhum texto em português sobra em nenhum estado', () => {
+    function collectVisibleText(): string {
+      const root = document.getElementById('sidePanelRoot');
+      if (!root) return '';
+      const clone = root.cloneNode(true) as HTMLElement;
+      // Remove seletor de idioma ("Português") e tags de pasta reais (/IMAGENS, /VETORES, /VIDEOS, /AUDIOS)
+      clone.querySelectorAll('#settingsPopover, .folder-tag, [style*="display: none"], [hidden]').forEach((el) => el.remove());
+      clone.querySelectorAll('.view-state:not(.active)').forEach((el) => el.remove());
+      return (clone.textContent || '').replace(/\s+/g, ' ').trim();
+    }
+
+    function assertNoPortuguese(label: string) {
+      const txt = collectVisibleText();
+      // Acentos PT ou termos PT-only comuns
+      const ptPattern = /[áéíóúãõçÁÉÍÓÚÃÕÇ]|\b(ARQUIVADO|CONCLUÍDO|Tamanho do arquivo|Sem página|página|páginas|recursos|passos|segundos|Voltar|Recomeçar|Cancelar|Nenhum|FECHADA|ALTERADA)\b/;
+      expect(txt, `Texto PT vazou no estado "${label}": ${txt}`).not.toMatch(ptPattern);
+    }
+
+    it('formata data da ficha em EN (FEB/MAY/AUG/OCT/DEC) e atualiza tela Pronto ao trocar idioma na engrenagem', () => {
+      expect(formatFichaStamp(new Date(2026, 1, 10, 9, 5), 'en')).toBe('10 FEB 2026 · 09:05');
+      expect(formatFichaStamp(new Date(2026, 1, 10, 9, 5), 'pt')).toBe('10 FEV 2026 · 09:05');
+
+      setupDom('pt-BR');
+      (window as any).__pluck.setTargetTab({ tabId: 10, url: 'https://example.com', title: 'Example' });
+      setState('pronto', { filename: 'site.zip', sizeText: '1.5 MB', pages: 1, elapsedTime: '2.0' });
+      expect(document.getElementById('prontoZipStamp')?.textContent).toContain('ARQUIVADO');
+      expect(document.getElementById('prontoZipMeta')?.textContent).toContain('Tamanho do arquivo:');
+
+      // Troca idioma pela engrenagem -> atualiza na hora
+      (document.querySelector('#settingsPopover [data-lang="en"]') as HTMLButtonElement).click();
+      expect(document.getElementById('prontoZipStamp')?.textContent).toContain('ARCHIVED');
+      expect(document.getElementById('prontoZipMeta')?.textContent).toContain('File size:');
+    });
+
+    it('renderiza todos os estados da UI em EN sem vazar nenhum texto em português', () => {
+      setupDom('en-US');
+      (window as any).__pluck.setTargetTab({ tabId: 10, url: 'https://example.com', title: 'Example' });
+
+      setState('inicio');
+      assertNoPortuguese('inicio');
+
+      for (const mode of ['zip', 'html', 'site', 'images'] as const) {
+        setState('ajuda', { mode });
+        assertNoPortuguese(`ajuda-${mode}`);
+      }
+
+      for (const subview of ['site', 'midias', 'rolagem'] as const) {
+        setState('opcoes', { subview });
+        assertNoPortuguese(`opcoes-${subview}`);
+      }
+
+      setState('rolando', { currentY: 1200, maxY: 4000, step: 3, intervalMs: 150, imagesCount: 8 });
+      assertNoPortuguese('rolando');
+
+      setState('analisando', { pages: 2, resources: 15 });
+      assertNoPortuguese('analisando');
+
+      setState('baixando', { pct: 50, currentItem: 'style.css', pagesDone: 1, pagesTotal: 2, loaded: 5, total: 10, mb: '1.2 MB' });
+      assertNoPortuguese('baixando');
+
+      setState('gravando');
+      assertNoPortuguese('gravando');
+
+      setState('gravacao_erro', { isInterrupted: false });
+      assertNoPortuguese('gravacao_erro');
+
+      setState('gravacao_erro', { isInterrupted: true, reason: 'tab_closed', retainedText: '5 ITEMS' });
+      assertNoPortuguese('gravacao_erro_interrupted');
+
+      selectMode('zip');
+      setState('pronto', { filename: 'site.zip', sizeText: '2.1 MB', pages: 1, cssCount: 3, fontsCount: 2, imagesCount: 5, elapsedTime: '3.2' });
+      assertNoPortuguese('pronto-zip');
+
+      selectMode('html');
+      setState('pronto', { filename: 'page.html', sizeText: '420 KB', inlinedStyles: 2, inlinedImages: 4, inlinedFonts: 1, elapsedTime: '1.1' });
+      assertNoPortuguese('pronto-html');
+
+      selectMode('zip');
+      setState('erro', { url: 'chrome://settings' });
+      assertNoPortuguese('erro');
+
+      setState('sem_acesso');
+      assertNoPortuguese('sem_acesso');
+
+      setState('permissao');
+      assertNoPortuguese('permissao');
+
+      setState('login');
+      assertNoPortuguese('login');
     });
   });
 });

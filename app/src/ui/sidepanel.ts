@@ -1,11 +1,13 @@
 import { formatFichaStamp } from './ui-helpers';
 import {
   applyDomTranslations,
+  formatLocaleNumber,
   getLangPreference,
   MODE_HELP_CONTENT,
   resolveLang,
   setLangPreference,
   t,
+  tf,
   type LangCode,
   type LangPreference
 } from './i18n';
@@ -224,6 +226,7 @@ let isCapturePaused = false;
 let isCaptureCancelled = false;
 let isCapturing = false;
 let lastErrorData: any = null;
+let lastProntoData: any = null;
 
 // --------------------------------------------------------------------------
 // LIMPEZA DE RECURSOS E MEMÓRIA
@@ -290,20 +293,20 @@ export function resetToInitialState() {
 
   // Limpa elementos visuais de progresso e métricas no DOM
   const scrollPct = document.getElementById('scrollPct');
-  if (scrollPct) scrollPct.textContent = '0 de 0 px (0%)';
+  if (scrollPct) scrollPct.textContent = tf('scrollPctPattern', { cur: 0, max: 0, pct: 0 }, currentLang);
   const scrollFill = document.getElementById('scrollFill');
   if (scrollFill) scrollFill.style.width = '0%';
   const scrollStepNote = document.getElementById('scrollStepNote');
-  if (scrollStepNote) scrollStepNote.textContent = 'Iniciando a rolagem da página…';
+  if (scrollStepNote) scrollStepNote.textContent = t('startingScroll', currentLang);
   const scrollVerticalPos = document.getElementById('scrollVerticalPos');
-  if (scrollVerticalPos) scrollVerticalPos.textContent = '0 px de 0 px';
+  if (scrollVerticalPos) scrollVerticalPos.textContent = tf('scrollPosPattern', { cur: 0, max: 0 }, currentLang);
   const scrollImagesCount = document.getElementById('scrollImagesCount');
-  if (scrollImagesCount) scrollImagesCount.textContent = '0 imagens carregadas pelo DOM';
+  if (scrollImagesCount) scrollImagesCount.textContent = tf('scrollImgsPattern', { n: 0 }, currentLang);
   const scrollStepsCount = document.getElementById('scrollStepsCount');
-  if (scrollStepsCount) scrollStepsCount.textContent = '0 passos de rolagem';
+  if (scrollStepsCount) scrollStepsCount.textContent = tf('scrollStepsPattern', { n: 0 }, currentLang);
 
   const downPct = document.getElementById('downPct');
-  if (downPct) downPct.textContent = '0% CONCLUÍDO';
+  if (downPct) downPct.textContent = tf('downPctPattern', { pct: 0 }, currentLang);
   const downFill = document.getElementById('downFill');
   if (downFill) {
     downFill.style.width = '0%';
@@ -313,7 +316,7 @@ export function resetToInitialState() {
   if (downProgressbar) downProgressbar.setAttribute('aria-valuenow', '0');
   lastAnnouncedMilestone = -1;
   const downFile = document.getElementById('downFile');
-  if (downFile) downFile.textContent = 'Iniciando captura de recursos…';
+  if (downFile) downFile.textContent = t('startingCaptureRes', currentLang);
   const cntPages = document.getElementById('cntPages');
   if (cntPages) {
     cntPages.textContent = '';
@@ -403,20 +406,20 @@ export function checkPageAccessibility(url?: string | null, title?: string | nul
     case 'vazio':
       return {
         accessible: false,
-        reason: 'Esta página não pode ser capturada porque é protegida pelo navegador.',
-        shortLabel: 'Página protegida'
+        reason: t('protectedPageReason', currentLang),
+        shortLabel: t('protectedPageShort', currentLang)
       };
     case 'arquivo_local':
       return {
         accessible: false,
-        reason: 'Esta página não pode ser capturada porque arquivos locais não são acessíveis diretamente.',
-        shortLabel: 'Arquivo local'
+        reason: t('localFileReason', currentLang),
+        shortLabel: t('localFileShort', currentLang)
       };
     case 'pdf':
       return {
         accessible: false,
-        reason: 'Arquivos PDF não podem ser capturados pelo Pluck.',
-        shortLabel: 'PDF não suportado'
+        reason: t('pdfReason', currentLang),
+        shortLabel: t('pdfShort', currentLang)
       };
     case 'ok':
       return { accessible: true };
@@ -531,14 +534,14 @@ function updateSecurityPill(url: string, tabStatus?: string) {
     pill.className = 'site-chip domain-pill muted';
     dot.className = 'status-dot dot-core-red err';
     if (ring) ring.className = 'ring-static-red';
-    dText.textContent = 'Sem página';
-    dText.title = 'Nenhuma página ativa detectada.';
-    pill.title = 'Nenhuma página ativa detectada.';
-    pill.setAttribute('aria-label', 'Sem página: Nenhuma página ativa detectada.');
+    dText.textContent = t('noPage', currentLang);
+    dText.title = t('noPage', currentLang);
+    pill.title = t('noPage', currentLang);
+    pill.setAttribute('aria-label', t('noPage', currentLang));
     if (badge) {
       badge.className = 'security-badge muted';
-      badge.textContent = 'Sem página';
-      badge.title = 'Nenhuma página ativa detectada.';
+      badge.textContent = t('noPage', currentLang);
+      badge.title = t('noPage', currentLang);
     }
     if (popStatus) {
       popStatus.replaceChildren();
@@ -561,15 +564,15 @@ function updateSecurityPill(url: string, tabStatus?: string) {
     pill.setAttribute('aria-label', `Conectado a ${cleanHost}`);
 
     if (savePath) {
-      savePath.textContent = `Downloads / ${cleanHost !== 'Sem página' ? cleanHost : 'site'}.zip`;
+      savePath.textContent = `Downloads / ${cleanHost !== t('noPage', currentLang) ? cleanHost : 'site'}.zip`;
     }
 
     if (isSystemBrowserPage(url)) {
       pill.className = 'site-chip domain-pill error';
       dot.className = 'status-dot dot-core-red err';
       if (ring) ring.className = 'ring-static-red';
-      const shortText = 'Página protegida';
-      const fullText = 'Esta página não pode ser capturada porque é protegida pelo navegador.';
+      const shortText = t('protectedPageShort', currentLang);
+      const fullText = t('protectedPageReason', currentLang);
       dText.textContent = shortText;
       dText.title = fullText;
       pill.title = fullText;
@@ -595,7 +598,7 @@ function updateSecurityPill(url: string, tabStatus?: string) {
       if (ring) ring.className = 'ring-spin-amber';
       if (badge) {
         badge.className = 'security-badge warn';
-        badge.textContent = 'Carregando…';
+        badge.textContent = t('loading', currentLang);
       }
       if (popStatus) {
         popStatus.replaceChildren();
@@ -613,7 +616,7 @@ function updateSecurityPill(url: string, tabStatus?: string) {
       if (ring) ring.className = 'ring-pulse-green';
       if (badge) {
         badge.className = 'security-badge';
-        badge.textContent = isLocalhostPage(url) ? 'Localhost' : 'HTTPS (Seguro)';
+        badge.textContent = isLocalhostPage(url) ? 'Localhost' : t('httpsSecure', currentLang);
       }
       if (popStatus) {
         popStatus.replaceChildren();
@@ -631,7 +634,7 @@ function updateSecurityPill(url: string, tabStatus?: string) {
       if (ring) ring.className = 'ring-spin-amber';
       if (badge) {
         badge.className = 'security-badge warn';
-        badge.textContent = 'HTTP (Não seguro)';
+        badge.textContent = t('httpInsecure', currentLang);
       }
       if (popStatus) {
         popStatus.replaceChildren();
@@ -649,7 +652,7 @@ function updateSecurityPill(url: string, tabStatus?: string) {
       if (ring) ring.className = 'ring-spin-amber';
       if (badge) {
         badge.className = 'security-badge muted';
-        badge.textContent = 'Sistema';
+        badge.textContent = t('systemPage', currentLang);
       }
       if (popStatus) {
         popStatus.replaceChildren();
@@ -658,15 +661,15 @@ function updateSecurityPill(url: string, tabStatus?: string) {
         mDot.style.background = '#8A8F9E';
         mDot.style.boxShadow = '0 0 6px #8A8F9E';
         popStatus.appendChild(mDot);
-        popStatus.appendChild(document.createTextNode(' PÁGINA INCOMPATÍVEL'));
+        popStatus.appendChild(document.createTextNode(' ' + t('incompatible', currentLang).toUpperCase()));
         popStatus.style.color = '#8A8F9E';
       }
     }
   } catch {
-    dText.textContent = isSystemBrowserPage(url) ? 'Sistema' : 'Incompatível';
+    dText.textContent = isSystemBrowserPage(url) ? t('systemPage', currentLang) : t('incompatible', currentLang);
     dot.className = 'status-dot dot-core-red muted';
     if (ring) ring.className = 'ring-static-red';
-    if (badge) badge.textContent = isSystemBrowserPage(url) ? 'Sistema' : 'Incompatível';
+    if (badge) badge.textContent = isSystemBrowserPage(url) ? t('systemPage', currentLang) : t('incompatible', currentLang);
   }
 }
 
@@ -768,7 +771,7 @@ export function announceProgressMilestone(pct: number, customText?: string) {
   if (pct === 0) {
     if (lastAnnouncedMilestone !== 0) {
       lastAnnouncedMilestone = 0;
-      milestoneEl.textContent = customText || 'Iniciando captura';
+      milestoneEl.textContent = customText || t('milestoneStart', currentLang);
     }
     return;
   }
@@ -776,7 +779,7 @@ export function announceProgressMilestone(pct: number, customText?: string) {
   if (pct >= 100) {
     if (lastAnnouncedMilestone < 100) {
       lastAnnouncedMilestone = 100;
-      milestoneEl.textContent = customText || 'Captura concluída';
+      milestoneEl.textContent = customText || t('milestoneDone', currentLang);
     }
     return;
   }
@@ -786,7 +789,7 @@ export function announceProgressMilestone(pct: number, customText?: string) {
     if (pct >= m) {
       if (lastAnnouncedMilestone < m) {
         lastAnnouncedMilestone = m;
-        milestoneEl.textContent = `${m}% concluído`;
+        milestoneEl.textContent = tf('milestonePct', { pct: m }, currentLang);
       }
       break;
     }
@@ -794,11 +797,17 @@ export function announceProgressMilestone(pct: number, customText?: string) {
 }
 
 // Momento do arquivamento: fixado na chegada à tela Pronto, para re-renders não mudarem a hora da ficha
+let archivedAtDate: Date | null = null;
 let archivedAtStamp: string | null = null;
 
 export function setState(state: UiState, data?: any) {
-  if (state !== 'pronto') archivedAtStamp = null;
-  else if (!archivedAtStamp) archivedAtStamp = formatFichaStamp(new Date());
+  if (state !== 'pronto') {
+    archivedAtDate = null;
+    archivedAtStamp = null;
+  } else {
+    if (!archivedAtDate) archivedAtDate = new Date();
+    archivedAtStamp = formatFichaStamp(archivedAtDate, currentLang);
+  }
   currentState = state;
 
   if (state === 'inicio') {
@@ -905,8 +914,8 @@ export function setState(state: UiState, data?: any) {
     const semDet = document.getElementById('semAcessoDetail');
     if (semDet) {
       semDet.textContent = currentTabTitle
-        ? `O navegador não informou o endereço de "${currentTabTitle}" ao Pluck.`
-        : 'O Pluck precisa da permissão de abas (tabs) para ler o endereço desta aba.';
+        ? tf('semAcessoWithTitle', { title: currentTabTitle }, currentLang)
+        : t('semAcessoNeedTabs', currentLang);
     }
   } else if (state === 'erro') {
     stopLiveCaptureTimer();
@@ -923,25 +932,25 @@ export function setState(state: UiState, data?: any) {
       mDot.style.background = '#EF4444';
       mDot.style.boxShadow = '0 0 6px #EF4444';
       popStatus.appendChild(mDot);
-      popStatus.appendChild(document.createTextNode(' PÁGINA RESTRITA'));
+      popStatus.appendChild(document.createTextNode(' ' + t('protectedPageShort', currentLang).toUpperCase()));
       popStatus.style.color = '#EF4444';
     }
     if (dText) {
       if (currentTabUrl) {
         dText.textContent = formatDisplayDomain(currentTabUrl);
       } else {
-        dText.textContent = 'Sem página';
+        dText.textContent = t('noPage', currentLang);
       }
     }
     if (badge) {
       badge.className = 'security-badge muted';
-      badge.textContent = 'Sistema';
+      badge.textContent = t('systemPage', currentLang);
     }
     const errProto = document.getElementById('erroProtocol');
     if (errProto) {
       errProto.textContent = currentTabUrl
-        ? `Endereço: ${currentTabUrl.split('?')[0]}`
-        : 'Esta é uma página interna do navegador.';
+        ? `${t('addressPrefix', currentLang)} ${currentTabUrl.split('?')[0]}`
+        : t('internalBrowserPage', currentLang);
     }
   } else if (state === 'login') {
     if (pill) pill.className = 'domain-pill warn';
@@ -1023,12 +1032,12 @@ function populateStateData(state: UiState, data?: any) {
       const maxY = Math.max(curY, data.maxY || 1000);
       const pct = Math.min(100, Math.round((curY / maxY) * 100));
 
-      if (scrollPct) scrollPct.textContent = `${curY.toLocaleString('pt-BR')} de ${maxY.toLocaleString('pt-BR')} px (${pct}%)`;
+      if (scrollPct) scrollPct.textContent = tf('scrollPctPattern', { cur: formatLocaleNumber(curY, currentLang), max: formatLocaleNumber(maxY, currentLang), pct }, currentLang);
       if (scrollFill) scrollFill.style.width = pct + '%';
-      if (scrollNote) scrollNote.textContent = `Passo ${data.step || 1} · ${data.intervalMs || 150} ms por passo de rolagem`;
-      if (vPos) vPos.textContent = `${curY.toLocaleString('pt-BR')} px de ${maxY.toLocaleString('pt-BR')} px`;
-      if (iCount) iCount.textContent = `${data.imagesCount || 0} imagens carregadas pelo DOM`;
-      if (sCount) sCount.textContent = `${data.step || 1} passos de rolagem`;
+      if (scrollNote) scrollNote.textContent = tf('scrollStepNotePattern', { step: data.step || 1, ms: data.intervalMs || 150 }, currentLang);
+      if (vPos) vPos.textContent = tf('scrollPosPattern', { cur: formatLocaleNumber(curY, currentLang), max: formatLocaleNumber(maxY, currentLang) }, currentLang);
+      if (iCount) iCount.textContent = tf('scrollImgsPattern', { n: data.imagesCount || 0 }, currentLang);
+      if (sCount) sCount.textContent = tf('scrollStepsPattern', { n: data.step || 1 }, currentLang);
     }
   } else if (state === 'analisando') {
     const pCount = document.getElementById('analisandoPagesCount');
@@ -1038,7 +1047,7 @@ function populateStateData(state: UiState, data?: any) {
       const p = data?.pages;
       const row = pCount.closest('.metrics-row-v12') as HTMLElement | null;
       if (typeof p === 'number' && p > 0) {
-        pCount.textContent = `${p} página${p > 1 ? 's' : ''}`;
+        pCount.textContent = p === 1 ? t('pagesSingle', currentLang) : tf('pagesPlural', { n: p }, currentLang);
         if (row) row.style.display = 'flex';
       } else {
         if (row) row.style.display = 'none';
@@ -1049,7 +1058,7 @@ function populateStateData(state: UiState, data?: any) {
       const r = data?.resources;
       const row = rCount.closest('.metrics-row-v12') as HTMLElement | null;
       if (typeof r === 'number' && r > 0) {
-        rCount.textContent = `${r} recursos mapeados no domínio`;
+        rCount.textContent = tf('mappedResPattern', { n: r }, currentLang);
         if (row) row.style.display = 'flex';
       } else {
         if (row) row.style.display = 'none';
@@ -1058,8 +1067,8 @@ function populateStateData(state: UiState, data?: any) {
     }
     if (sum) {
       sum.textContent = currentScope === 'esta_pagina'
-        ? 'Análise da página ativa em andamento…'
-        : `Varredura em andamento · Limite: até ${limitPages} páginas ou ${limitMb} MB`;
+        ? t('analyzingCurrentPage', currentLang)
+        : t('analyzingDomain', currentLang);
     }
   } else if (state === 'baixando') {
     if (data) {
@@ -1074,7 +1083,7 @@ function populateStateData(state: UiState, data?: any) {
       const nextDesc = document.getElementById('downNextDesc');
 
       const pct = typeof data.pct === 'number' ? data.pct : 0;
-      if (downPct) downPct.textContent = `${pct}% CONCLUÍDO`;
+      if (downPct) downPct.textContent = tf('downPctPattern', { pct }, currentLang);
       if (downFill) {
         downFill.style.width = pct + '%';
         downFill.classList.toggle('complete', pct >= 100);
@@ -1084,14 +1093,14 @@ function populateStateData(state: UiState, data?: any) {
         downProgressbar.setAttribute('aria-valuenow', String(pct));
       }
       announceProgressMilestone(pct);
-      if (downFile && data.currentItem) downFile.textContent = `Processando: ${data.currentItem}`;
+      if (downFile && data.currentItem) downFile.textContent = tf('processingItem', { item: data.currentItem }, currentLang);
       if (cntPages) {
         const row = cntPages.closest('.metrics-row-v12') as HTMLElement | null;
         const pagesCur = data.pagesDone;
         const pagesTot = data.pagesTotal;
         if (typeof pagesCur === 'number' && typeof pagesTot === 'number' && pagesTot > 0 && pagesCur <= pagesTot) {
           if (row) row.style.display = 'flex';
-          cntPages.textContent = `${pagesCur} de ${pagesTot}`;
+          cntPages.textContent = tf('countOfTotal', { cur: pagesCur, tot: pagesTot }, currentLang);
         } else if (pagesCur !== undefined || pagesTot !== undefined) {
           if (row) row.style.display = 'none';
           cntPages.textContent = '';
@@ -1103,7 +1112,7 @@ function populateStateData(state: UiState, data?: any) {
         const total = data.total;
         if (typeof loaded === 'number' && typeof total === 'number' && total > 0) {
           if (row) row.style.display = 'flex';
-          cntRes.textContent = `${loaded} de ${total}`;
+          cntRes.textContent = tf('countOfTotal', { cur: loaded, tot: total }, currentLang);
         } else {
           if (row) row.style.display = 'none';
           cntRes.textContent = '';
@@ -1130,9 +1139,10 @@ function populateStateData(state: UiState, data?: any) {
     }
   } else if (state === 'pronto') {
     stopLiveCaptureTimer();
+    lastProntoData = data;
     for (const id of ['prontoZipStamp', 'prontoHtmlStamp']) {
       const el = document.getElementById(id);
-      if (el) el.textContent = archivedAtStamp ? `ARQUIVADO ${archivedAtStamp}` : '';
+      if (el) el.textContent = archivedAtStamp ? `${t('archivedStampPrefix', currentLang)} ${archivedAtStamp}` : '';
     }
     if (currentMode === 'html') {
       const pName = document.getElementById('prontoHtmlFilename');
@@ -1155,25 +1165,26 @@ function populateStateData(state: UiState, data?: any) {
       const totalEmbedded = imagesCount + fontsCount;
 
       if (pName) pName.textContent = data?.filename || 'pagina.html';
-      if (pSuper) pSuper.textContent = 'ARQUIVAMENTO CONCLUÍDO';
-      if (pTitle) pTitle.textContent = 'Página arquivada!';
-      if (pDesc) pDesc.textContent = 'O arquivo HTML foi gerado e já pode ser aberto.';
-      if (pBadge) pBadge.textContent = 'ARQUIVO ÚNICO';
-      if (pExpl) pExpl.textContent = 'Abre com dois cliques em qualquer navegador. As imagens são carregadas do site original, então precisa de internet.';
-      if (pMeta) pMeta.textContent = data?.sizeText ? `Tamanho do arquivo: ${data.sizeText}` : '';
-      if (pDoc) pDoc.textContent = '1 arquivo .html';
-      if (pStyles) pStyles.textContent = `${stylesCount} folha${stylesCount === 1 ? '' : 's'} de estilo inline`;
-      if (pAssets) pAssets.textContent = `${totalEmbedded} recursos (${imagesCount} imgs, ${fontsCount} fontes)`;
+      if (pSuper) pSuper.textContent = t('prontoSuper', currentLang);
+      if (pTitle) pTitle.textContent = t('prontoTitle', currentLang);
+      if (pDesc) pDesc.textContent = t('prontoHtmlDesc', currentLang);
+      if (pBadge) pBadge.textContent = t('prontoHtmlBadge', currentLang);
+      if (pExpl) pExpl.textContent = t('prontoHtmlExpl', currentLang);
+      if (pMeta) pMeta.textContent = data?.sizeText ? `${t('fileSizePrefix', currentLang)} ${data.sizeText}` : '';
+      if (pDoc) pDoc.textContent = t('oneHtmlFile', currentLang);
+      if (pStyles) pStyles.textContent = `${stylesCount}`;
+      if (pAssets) pAssets.textContent = `${totalEmbedded} (${imagesCount} / ${fontsCount})`;
       if (pOmitted) {
         if (omittedCount > 0) {
-          pOmitted.textContent = `${omittedCount} recurso${omittedCount === 1 ? '' : 's'} (> 2 MB ou teto 25 MB)`;
+          pOmitted.textContent = `${omittedCount}`;
           pOmitted.className = 'metrics-val warn';
         } else {
-          pOmitted.textContent = 'Nenhum';
+          pOmitted.textContent = t('noneWord', currentLang);
           pOmitted.className = 'metrics-val';
         }
       }
-      if (pTime) pTime.textContent = `${data?.elapsedTime || '0,0'} segundos`;
+      const zeroTime = currentLang === 'pt' ? '0,0' : '0.0';
+      if (pTime) pTime.textContent = `${data?.elapsedTime || zeroTime} ${t('secondsSuffix', currentLang)}`;
 
       const pHtmlWarn = document.getElementById('prontoHtmlWarning');
       if (pHtmlWarn) {
@@ -1216,48 +1227,50 @@ function populateStateData(state: UiState, data?: any) {
       if (pName) pName.textContent = data?.filename || (currentMode === 'images' ? 'midias.zip' : 'site.zip');
 
       if (currentMode === 'images') {
-        if (pSuper) pSuper.textContent = 'EXTRAÇÃO CONCLUÍDA';
-        if (pTitle) pTitle.textContent = 'Mídias extraídas!';
-        if (pDesc) pDesc.textContent = 'O arquivo ZIP com as mídias está pronto para download.';
-        if (pBadge) pBadge.textContent = 'MÍDIAS';
-        if (pExpl) pExpl.textContent = 'Abra o ZIP para ver os arquivos organizados em pastas (imagens, vetores, vídeos e áudios).';
+        if (pSuper) pSuper.textContent = t('extractionDone', currentLang);
+        if (pTitle) pTitle.textContent = t('mediaExtractedTitle', currentLang);
+        if (pDesc) pDesc.textContent = t('mediaExtractedDesc', currentLang);
+        if (pBadge) pBadge.textContent = t('mediaBadge', currentLang);
+        if (pExpl) pExpl.textContent = t('mediaExpl', currentLang);
       } else if (currentScope === 'site_inteiro' || currentScope === 'paginas_vinculadas') {
-        if (pSuper) pSuper.textContent = 'ARQUIVAMENTO CONCLUÍDO';
-        if (pTitle) pTitle.textContent = 'Site arquivado!';
-        if (pDesc) pDesc.textContent = 'O arquivo ZIP do site está pronto para navegação offline.';
-        if (pBadge) pBadge.textContent = 'CÓPIA FIEL';
-        if (pExpl) pExpl.textContent = 'Descompacte o ZIP e abra index.html em qualquer navegador para navegar pelo site.';
+        if (pSuper) pSuper.textContent = t('prontoSuper', currentLang);
+        if (pTitle) pTitle.textContent = t('siteArchivedTitle', currentLang);
+        if (pDesc) pDesc.textContent = t('siteArchivedDesc', currentLang);
+        if (pBadge) pBadge.textContent = t('prontoZipBadge', currentLang);
+        if (pExpl) pExpl.textContent = t('siteExpl', currentLang);
       } else {
-        if (pSuper) pSuper.textContent = 'ARQUIVAMENTO CONCLUÍDO';
-        if (pTitle) pTitle.textContent = 'Página arquivada!';
-        if (pDesc) pDesc.textContent = 'O arquivo ZIP foi gerado e está pronto para uso offline.';
-        if (pBadge) pBadge.textContent = 'CÓPIA FIEL';
-        if (pExpl) pExpl.textContent = 'Abre com dois cliques em qualquer navegador sem precisar de internet ou programas especiais.';
+        if (pSuper) pSuper.textContent = t('prontoSuper', currentLang);
+        if (pTitle) pTitle.textContent = t('prontoTitle', currentLang);
+        if (pDesc) pDesc.textContent = t('prontoZipDesc', currentLang);
+        if (pBadge) pBadge.textContent = t('prontoZipBadge', currentLang);
+        if (pExpl) pExpl.textContent = t('prontoZipExpl', currentLang);
       }
 
       if (pMeta) {
         if (data?.sizeText) {
-          pMeta.textContent = `Tamanho do arquivo: ${data.sizeText}`;
+          pMeta.textContent = `${t('fileSizePrefix', currentLang)} ${data.sizeText}`;
           pMeta.style.display = 'block';
         } else {
           pMeta.style.display = 'none';
         }
       }
-      if (pPages) pPages.textContent = `${data?.pages || 1} página${(data?.pages || 1) > 1 ? 's' : ''} salva${(data?.pages || 1) > 1 ? 's' : ''} (100%)`;
-      if (pCss) pCss.textContent = `${data?.cssCount || 0} arquivos salvos`;
-      if (pFonts) pFonts.textContent = `${data?.fontsCount || 0} arquivos salvos`;
-      if (pImgs) pImgs.textContent = `${data?.imagesCount || 0} arquivos salvos`;
+      const pCountNum = data?.pages || 1;
+      if (pPages) pPages.textContent = pCountNum === 1 ? t('pagesSingle', currentLang) : tf('pagesPlural', { n: pCountNum }, currentLang);
+      if (pCss) pCss.textContent = `${data?.cssCount || 0}`;
+      if (pFonts) pFonts.textContent = `${data?.fontsCount || 0}`;
+      if (pImgs) pImgs.textContent = `${data?.imagesCount || 0}`;
       if (pCors) {
-        pCors.textContent = data?.corsErrors ? `${data.corsErrors} em CDN (CORS remoto)` : 'Nenhum';
+        pCors.textContent = data?.corsErrors ? `${data.corsErrors} (CORS)` : t('noneWord', currentLang);
         if (data?.corsErrors) pCors.className = 'metrics-val err';
         else pCors.className = 'metrics-val';
       }
       if (pTimeout) {
-        pTimeout.textContent = data?.timeoutErrors ? `${data.timeoutErrors} recursos (Timeout)` : 'Nenhum';
+        pTimeout.textContent = data?.timeoutErrors ? `${data.timeoutErrors} (Timeout)` : t('noneWord', currentLang);
         if (data?.timeoutErrors) pTimeout.className = 'metrics-val err';
         else pTimeout.className = 'metrics-val';
       }
-      if (pTime) pTime.textContent = `${data?.elapsedTime || '0,0'} segundos decorridos`;
+      const zeroTimeZip = currentLang === 'pt' ? '0,0' : '0.0';
+      if (pTime) pTime.textContent = `${data?.elapsedTime || zeroTimeZip} ${t('secondsElapsedSuffix', currentLang)}`;
 
       const pZipWarn = document.getElementById('prontoZipWarning');
       if (pZipWarn) {
@@ -1285,32 +1298,32 @@ function populateStateData(state: UiState, data?: any) {
   } else if (state === 'permissao') {
     const pDom = document.getElementById('permDomain');
     const pScope = document.getElementById('permScopeText');
-    let safeHost = 'este domínio';
+    let safeHost = t('permDomainDefault', currentLang);
     try {
       if (currentTabOrigin) safeHost = new URL(currentTabOrigin).hostname;
     } catch {}
     if (pDom) pDom.textContent = safeHost;
-    if (pScope) pScope.textContent = `Para o modo Site inteiro em ${safeHost}`;
+    if (pScope) pScope.textContent = tf('permScopeDomain', { host: safeHost }, currentLang);
   } else if (state === 'erro') {
     const errTitle = document.getElementById('erroTitle');
     const errSub = document.getElementById('erroSub');
     const errProto = document.getElementById('erroProtocol');
-    if (errTitle) errTitle.textContent = data?.errorTitle || 'Esta página não pode ser arquivada';
-    if (errSub) errSub.textContent = data?.errorDetail || 'O navegador não deixa extensões lerem páginas internas, como configurações e lojas de extensões.';
+    if (errTitle) errTitle.textContent = data?.errorTitle || t('erroTitle', currentLang);
+    if (errSub) errSub.textContent = data?.errorDetail || t('erroSub', currentLang);
     if (errProto) {
       if (data?.errorDetail && (data.isDebuggerDetached || data.isEmptyMedia || data.isDownloadError)) {
         errProto.textContent = data.errorDetail;
       } else if (data?.url) {
-        errProto.textContent = `Endereço: ${data.url}`;
+        errProto.textContent = `${t('addressPrefix', currentLang)} ${data.url}`;
       } else {
-        errProto.textContent = 'Abra um site comum nesta aba (http, https ou um arquivo local) para arquivar.';
+        errProto.textContent = t('erroProtocol', currentLang);
       }
     }
   } else if (state === 'gravando') {
     const gTitle = document.getElementById('gravandoTitle');
     const gUrl = document.getElementById('gravandoUrl');
     const gTimer = document.getElementById('gravandoTimer');
-    if (gTitle) gTitle.textContent = currentTabTitle || 'Gravando página ativa';
+    if (gTitle) gTitle.textContent = currentTabTitle || t('recActiveEyebrow', currentLang);
     if (gUrl) gUrl.textContent = currentTabUrl || 'https://...';
 
     recordingStartTime = Date.now();
@@ -1340,36 +1353,36 @@ function populateStateData(state: UiState, data?: any) {
 
     if (isInterrupted) {
       if (reason === 'tab_closed') {
-        if (superEl) superEl.textContent = 'ABA FECHADA';
-        if (titleEl) titleEl.textContent = 'A aba foi fechada';
-        if (msgEl) msgEl.textContent = 'A aba foi fechada durante a captura.';
+        if (superEl) superEl.textContent = t('tabClosedSuper', currentLang);
+        if (titleEl) titleEl.textContent = t('tabClosedTitle', currentLang);
+        if (msgEl) msgEl.textContent = t('tabClosedMsg', currentLang);
       } else {
-        if (superEl) superEl.textContent = 'SITE ALTERADO';
-        if (titleEl) titleEl.textContent = 'A aba foi para outro site';
-        if (msgEl) msgEl.textContent = 'A aba foi para outro site durante a captura.';
+        if (superEl) superEl.textContent = t('siteChangedSuper', currentLang);
+        if (titleEl) titleEl.textContent = t('siteChangedTitle', currentLang);
+        if (msgEl) msgEl.textContent = t('siteChangedMsg', currentLang);
       }
       if (subEl) {
-        subEl.textContent = 'Salve o que já capturou ou recomece.';
+        subEl.textContent = t('interruptedSub', currentLang);
       }
       if (presLbl) {
-        presLbl.textContent = 'Captura preservada:';
+        presLbl.textContent = t('interruptedPreserved', currentLang);
       }
     } else {
-      let origHost = 'página';
+      let origHost = t('recErrOriginFallback', currentLang);
       try {
         const u = lockedCaptureOrigin || currentTabOrigin;
         if (u) origHost = new URL(u).hostname;
       } catch {}
-      if (superEl) superEl.textContent = 'PÁGINA ALTERADA';
-      if (titleEl) titleEl.textContent = 'Você saiu da página';
+      if (superEl) superEl.textContent = t('recErrEyebrow', currentLang);
+      if (titleEl) titleEl.textContent = t('recErrTitle', currentLang);
       if (msgEl) {
-        msgEl.textContent = data?.errorMsg || `A gravação vale só para a página onde começou. Você saiu de ${origHost} para outro endereço.`;
+        msgEl.textContent = data?.errorMsg || tf('recErrMsgPattern', { origin: origHost }, currentLang);
       }
       if (subEl) {
-        subEl.textContent = 'Salve o que já gravou ou recomece na página original.';
+        subEl.textContent = t('recErrSub', currentLang);
       }
       if (presLbl) {
-        presLbl.textContent = 'Gravação preservada:';
+        presLbl.textContent = t('recErrPreserved', currentLang);
       }
     }
 
@@ -1620,13 +1633,13 @@ function renderFooterActions(_data?: any) {
     stopLeft.className = 'btn-stop-main';
     stopLeft.appendChild(createTablerSquare());
     const stopTxt = document.createElement('span');
-    stopTxt.textContent = 'Parar e salvar o que já baixou';
+    stopTxt.textContent = t('btnStopAndSave', currentLang);
     stopLeft.appendChild(stopTxt);
     btnStopSave.appendChild(stopLeft);
 
     const stopBadge = document.createElement('span');
     stopBadge.className = 'btn-stop-stamp';
-    stopBadge.textContent = currentMode === 'html' ? 'GERAR HTML' : 'GERAR ZIP';
+    stopBadge.textContent = currentMode === 'html' ? t('stampGenHtml', currentLang) : t('stampGenZip', currentLang);
     btnStopSave.appendChild(stopBadge);
 
     btnStopSave.onclick = () => {
@@ -1644,11 +1657,11 @@ function renderFooterActions(_data?: any) {
 
     const skipTxt = document.createElement('span');
     if (currentState === 'rolando') {
-      skipTxt.textContent = 'Pular rolagem';
+      skipTxt.textContent = t('btnSkipScroll', currentLang);
     } else if (currentMode === 'images') {
-      skipTxt.textContent = 'Pular esta mídia';
+      skipTxt.textContent = t('btnSkipMedia', currentLang);
     } else {
-      skipTxt.textContent = 'Pular esta página';
+      skipTxt.textContent = t('btnSkipPage', currentLang);
     }
     btnSkip.appendChild(skipTxt);
 
@@ -1670,7 +1683,7 @@ function renderFooterActions(_data?: any) {
     btnOpen.className = 'btn-primary';
     btnOpen.id = 'btnOpenResult';
     btnOpen.style.display = 'none';
-    btnOpen.textContent = currentMode === 'html' ? 'Abrir Arquivo HTML' : 'Abrir Arquivo ZIP';
+    btnOpen.textContent = currentMode === 'html' ? t('btnOpenHtml', currentLang) : t('btnOpenZip', currentLang);
 
     const btnAgain = document.createElement('button');
     btnAgain.type = 'button';
@@ -1713,7 +1726,7 @@ function renderFooterActions(_data?: any) {
     btnStop.type = 'button';
     btnStop.className = 'btn-primary';
     btnStop.id = 'btnStopRecording';
-    btnStop.textContent = 'Parar e Salvar';
+    btnStop.textContent = t('btnStopAndSaveRec', currentLang);
     btnStop.onclick = () => {
       handleStopRecording();
     };
@@ -1737,7 +1750,7 @@ function renderFooterActions(_data?: any) {
     saveInner.style.gap = '8px';
     saveInner.appendChild(createTablerDownload());
     const saveTxt = document.createElement('span');
-    saveTxt.textContent = lastErrorData?.isInterrupted ? 'Salvar o que já capturei' : 'Salvar o que já gravei';
+    saveTxt.textContent = lastErrorData?.isInterrupted ? t('btnSaveCaptured', currentLang) : t('btnSaveRecorded', currentLang);
     saveInner.appendChild(saveTxt);
 
     btnSave.appendChild(saveInner);
@@ -1755,8 +1768,8 @@ function renderFooterActions(_data?: any) {
           });
         } catch (err: any) {
           setState('erro', {
-            errorTitle: 'Falha ao salvar arquivo',
-            errorDetail: err?.message || 'O download foi interrompido pelo navegador.',
+            errorTitle: t('errSaveTitle', currentLang),
+            errorDetail: err?.message || t('errDownloadInterrupted', currentLang),
             isDownloadError: true,
             url: currentTabUrl
           });
@@ -1772,7 +1785,7 @@ function renderFooterActions(_data?: any) {
     btnRestart.id = 'btnRestartRecording';
     btnRestart.appendChild(createTablerRotate());
     const restartTxt = document.createElement('span');
-    restartTxt.textContent = lastErrorData?.isInterrupted ? 'Recomeçar' : 'Recomeçar na página original';
+    restartTxt.textContent = lastErrorData?.isInterrupted ? t('btnRestart', currentLang) : t('btnRestartOrig', currentLang);
     btnRestart.appendChild(restartTxt);
     btnRestart.onclick = () => {
       handleRestartRecording();
@@ -1787,9 +1800,9 @@ function renderFooterActions(_data?: any) {
     btnDis.className = 'btn-disabled';
     btnDis.id = 'btnMainAction';
     btnDis.disabled = true;
-    btnDis.textContent = 'Acesso à aba restrito';
+    btnDis.textContent = t('btnTabRestricted', currentLang);
 
-    note.textContent = 'Conceda permissão no navegador para identificar esta aba';
+    note.textContent = t('noteGrantTabPerm', currentLang);
     footer.appendChild(btnDis);
     footer.appendChild(note);
   } else if (currentState === 'erro') {
@@ -1798,8 +1811,8 @@ function renderFooterActions(_data?: any) {
       btnBack.type = 'button';
       btnBack.className = 'btn-secondary';
       btnBack.id = 'btnBackToStart';
-      btnBack.textContent = 'Voltar';
-      btnBack.setAttribute('aria-label', 'Voltar');
+      btnBack.textContent = t('btnBack', currentLang);
+      btnBack.setAttribute('aria-label', t('btnBack', currentLang));
       btnBack.onclick = () => {
         resetToInitialState();
       };
@@ -1812,8 +1825,8 @@ function renderFooterActions(_data?: any) {
       btnRetry.type = 'button';
       btnRetry.className = 'btn-primary';
       btnRetry.id = 'btnRetryCapture';
-      btnRetry.textContent = 'Tentar de novo';
-      btnRetry.setAttribute('aria-label', 'Tentar de novo');
+      btnRetry.textContent = t('btnRetry', currentLang);
+      btnRetry.setAttribute('aria-label', t('btnRetry', currentLang));
       btnRetry.onclick = () => {
         if (lastErrorData?.partialBlob && lastErrorData?.partialFilename) {
           triggerBrowserDownload(lastErrorData.partialBlob, lastErrorData.partialFilename)
@@ -1828,8 +1841,8 @@ function renderFooterActions(_data?: any) {
             })
             .catch((err: any) => {
               setState('erro', {
-                errorTitle: 'Falha ao salvar arquivo',
-                errorDetail: err?.message || 'O download foi interrompido pelo navegador.',
+                errorTitle: t('errSaveTitle', currentLang),
+                errorDetail: err?.message || t('errDownloadInterrupted', currentLang),
                 isDownloadError: true,
                 partialBlob: lastErrorData.partialBlob,
                 partialFilename: lastErrorData.partialFilename,
@@ -1847,8 +1860,8 @@ function renderFooterActions(_data?: any) {
       btnBack.type = 'button';
       btnBack.className = 'btn-secondary';
       btnBack.id = 'btnBackToStart';
-      btnBack.textContent = 'Voltar';
-      btnBack.setAttribute('aria-label', 'Voltar');
+      btnBack.textContent = t('btnBack', currentLang);
+      btnBack.setAttribute('aria-label', t('btnBack', currentLang));
       btnBack.onclick = () => {
         resetToInitialState();
       };
@@ -1863,19 +1876,19 @@ function renderFooterActions(_data?: any) {
     btnDis.className = 'btn-disabled';
     btnDis.id = 'btnMainAction';
     btnDis.disabled = true;
-    btnDis.textContent = 'Aguardando aba compatível';
+    btnDis.textContent = t('btnWaitingTab', currentLang);
 
     const btnBack = document.createElement('button');
     btnBack.type = 'button';
     btnBack.className = 'btn-secondary btn-small';
     btnBack.id = 'btnBackToStart';
-    btnBack.textContent = 'Voltar ao início';
-    btnBack.setAttribute('aria-label', 'Voltar ao início');
+    btnBack.textContent = t('btnBackHome', currentLang);
+    btnBack.setAttribute('aria-label', t('btnBackHome', currentLang));
     btnBack.onclick = () => {
       resetToInitialState();
     };
 
-    note.textContent = 'Mude de aba ou volte ao início para tentar novamente';
+    note.textContent = t('noteChangeTab', currentLang);
     footer.appendChild(btnDis);
     footer.appendChild(btnBack);
     footer.appendChild(note);
@@ -1887,7 +1900,7 @@ function renderFooterActions(_data?: any) {
     btnGrant.type = 'button';
     btnGrant.className = 'btn-primary';
     btnGrant.id = 'btnGrantPermission';
-    btnGrant.textContent = 'Conceder Permissão e Continuar';
+    btnGrant.textContent = t('btnGrantPermFull', currentLang);
     btnGrant.onclick = async () => {
       await requestCrawlerPermission();
     };
@@ -1896,7 +1909,7 @@ function renderFooterActions(_data?: any) {
     btnDeny.type = 'button';
     btnDeny.className = 'btn-secondary';
     btnDeny.id = 'btnDenyPermission';
-    btnDeny.textContent = 'Recusar e Cancelar';
+    btnDeny.textContent = t('btnDenyCancel', currentLang);
     btnDeny.onclick = () => {
       setState('inicio');
     };
@@ -1904,7 +1917,7 @@ function renderFooterActions(_data?: any) {
     dual.appendChild(btnGrant);
     dual.appendChild(btnDeny);
 
-    note.textContent = 'Processamento 100% local no seu navegador';
+    note.textContent = t('footerNote', currentLang);
     footer.appendChild(dual);
     footer.appendChild(note);
   } else if (currentState === 'login') {
@@ -1915,7 +1928,7 @@ function renderFooterActions(_data?: any) {
     btnProceed.type = 'button';
     btnProceed.className = 'btn-primary';
     btnProceed.id = 'btnProceedLogin';
-    btnProceed.textContent = 'Prosseguir com Higienização';
+    btnProceed.textContent = t('btnProceedSanitized', currentLang);
     btnProceed.onclick = () => {
       loginConsentAccepted = true;
       executeCaptureFlow();
@@ -1925,7 +1938,7 @@ function renderFooterActions(_data?: any) {
     btnCancel.type = 'button';
     btnCancel.className = 'btn-secondary';
     btnCancel.id = 'btnCancelLogin';
-    btnCancel.textContent = 'Cancelar';
+    btnCancel.textContent = t('btnCancel', currentLang);
     btnCancel.onclick = () => {
       setState('inicio');
     };
@@ -1933,7 +1946,7 @@ function renderFooterActions(_data?: any) {
     dual.appendChild(btnProceed);
     dual.appendChild(btnCancel);
 
-    note.textContent = 'Para cancelar com segurança, feche este painel';
+    note.textContent = t('noteCloseToCancel', currentLang);
     footer.appendChild(dual);
     footer.appendChild(note);
   }
@@ -2892,8 +2905,8 @@ async function performRealCapture(
       if (!candidates || candidates.length === 0) {
         isCapturing = false;
         setState('erro', {
-          errorTitle: 'Nenhuma mídia encontrada',
-          errorDetail: 'Nenhuma mídia encontrada nesta página',
+          errorTitle: t('errNoMediaTitle', currentLang),
+          errorDetail: t('errNoMediaDetail', currentLang),
           isEmptyMedia: true,
           url
         });
@@ -2940,8 +2953,8 @@ async function performRealCapture(
       if (!res?.stats || res.stats.savedAssets === 0) {
         isCapturing = false;
         setState('erro', {
-          errorTitle: 'Nenhuma mídia encontrada',
-          errorDetail: 'Nenhuma mídia encontrada nesta página',
+          errorTitle: t('errNoMediaTitle', currentLang),
+          errorDetail: t('errNoMediaDetail', currentLang),
           isEmptyMedia: true,
           url
         });
@@ -3127,8 +3140,8 @@ async function performRealCapture(
 
     if (isDebuggerDetached) {
       setState('erro', {
-        errorTitle: 'Depuração encerrada',
-        errorDetail: 'A captura foi interrompida porque a depuração foi encerrada.',
+        errorTitle: t('errDebugDetachedTitle', currentLang),
+        errorDetail: t('errDebugDetachedDetail', currentLang),
         isDebuggerDetached: true,
         url
       });
@@ -3146,15 +3159,15 @@ async function performRealCapture(
 
       if (isDownloadError) {
         setState('erro', {
-          errorTitle: 'Falha ao salvar arquivo',
-          errorDetail: err?.message ? `Download interrompido: ${err.message}` : 'O download foi interrompido pelo navegador.',
+          errorTitle: t('errSaveTitle', currentLang),
+          errorDetail: err?.message ? `${err.message}` : t('errDownloadInterrupted', currentLang),
           isDownloadError: true,
           url
         });
       } else {
         setState('erro', {
-          errorTitle: 'Falha na Captura do Documento',
-          errorDetail: err?.message || 'O documento HTML da página não pôde ser obtido ou está vazio.',
+          errorTitle: t('errDocCaptureTitle', currentLang),
+          errorDetail: err?.message || t('errDocCaptureDetail', currentLang),
           url
         });
       }
@@ -3377,8 +3390,8 @@ export async function finishRecordingCapture(resources: CapturedResource[]): Pro
         err.message.includes('FILE_')
       ));
     setState('erro', {
-      errorTitle: isDownload ? 'Falha ao salvar arquivo' : 'Falha ao Salvar Gravação',
-      errorDetail: err?.message || 'Não foi possível empacotar os recursos gravados.',
+      errorTitle: isDownload ? t('errSaveTitle', currentLang) : t('errSaveRecTitle', currentLang),
+      errorDetail: err?.message || t('errSaveRecDetail', currentLang),
       isDownloadError: true,
       url: currentTabUrl
     });
@@ -3820,7 +3833,20 @@ export function applyLanguage(pref?: LangPreference): LangCode {
 
   if (currentState === 'ajuda') {
     renderModeHelp(activeHelpMode);
+  } else if (currentState === 'pronto') {
+    setState('pronto', lastProntoData);
+  } else if (
+    currentState === 'erro' ||
+    currentState === 'sem_acesso' ||
+    currentState === 'permissao' ||
+    currentState === 'gravacao_erro' ||
+    currentState === 'analisando' ||
+    currentState === 'inicio' ||
+    currentState === 'opcoes'
+  ) {
+    setState(currentState, lastErrorData);
   }
+  updateSecurityPill(currentTabUrl, 'ready');
   updateScrollLimitBadges();
   syncInfiniteScrollWarningBanners();
   renderFooterActions();
@@ -3834,7 +3860,7 @@ export function initSidePanel() {
   // [BUG 2] Fonte única de versão: lê manifest.json da extensão (versão completa X.Y.Z)
   const brandTag = document.getElementById('brandTag');
   if (brandTag) {
-    let ver = '0.9.0';
+    let ver = '0.9.1';
     if (typeof chrome !== 'undefined' && chrome.runtime?.getManifest) {
       try {
         ver = chrome.runtime.getManifest()?.version || ver;
