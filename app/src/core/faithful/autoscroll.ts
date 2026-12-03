@@ -198,14 +198,18 @@ export async function performAutoscroll(
   const settleDelayMs = options.settleDelayMs !== undefined ? options.settleDelayMs : 1500;
   const returnBehavior = options.returnBehavior || 'instant';
   if (typeof window !== 'undefined') {
-    try {
-      window.scrollTo({ top: 0, behavior: returnBehavior });
-      const win = window as any;
-      if (win.lenis && typeof win.lenis.scrollTo === 'function') {
-        try { win.lenis.scrollTo(0, { immediate: returnBehavior === 'instant' }); } catch {}
+    // Repete o topo: o wheel sintético deixa o Lenis com alvo no fim e um único scrollTo(0) era desfeito
+    for (let i = 0; i < 15; i++) {
+      try {
+        window.scrollTo({ top: 0, behavior: returnBehavior });
+        const win = window as any;
+        if (win.lenis && typeof win.lenis.scrollTo === 'function') {
+          try { win.lenis.scrollTo(0, { immediate: returnBehavior === 'instant' }); } catch {}
+        }
+      } catch {
+        if (document.documentElement) document.documentElement.scrollTop = 0;
       }
-    } catch {
-      if (document.documentElement) document.documentElement.scrollTop = 0;
+      await sleep(100);
     }
     await sleep(settleDelayMs);
   }

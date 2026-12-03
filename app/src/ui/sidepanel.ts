@@ -2600,17 +2600,21 @@ export async function runRealAutoscrollInTab(
       await new Promise((r) => setTimeout(r, intervalMs));
     }
 
-    // Retorna ao topo e aguarda estabilização do Hero
+    // Retorna ao topo e assenta. O WheelEvent sintético do loop deixa o Lenis com alvo no fim da página:
+    // um único scrollTo(0) era desfeito e a página voltava a 100% (medido no ArtCraft). Repete até assentar.
     await chrome.scripting.executeScript({
       target: { tabId },
-      func: () => {
-        try {
-          window.scrollTo({ top: 0, behavior: 'instant' });
-          const win = window as any;
-          if (win.lenis && typeof win.lenis.scrollTo === 'function') {
-            try { win.lenis.scrollTo(0, { immediate: true }); } catch {}
-          }
-        } catch {}
+      func: async () => {
+        const win = window as any;
+        for (let i = 0; i < 15; i++) {
+          try {
+            window.scrollTo({ top: 0, behavior: 'instant' });
+            if (win.lenis && typeof win.lenis.scrollTo === 'function') {
+              try { win.lenis.scrollTo(0, { immediate: true }); } catch {}
+            }
+          } catch {}
+          await new Promise((r) => setTimeout(r, 100));
+        }
       }
     });
     await new Promise((r) => setTimeout(r, settleMs));
@@ -4631,3 +4635,4 @@ if (typeof window !== 'undefined') {
     detectAndRenderExternalDomains
   };
 }
+
