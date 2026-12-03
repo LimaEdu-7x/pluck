@@ -5,7 +5,7 @@ function readmePt(siteTitle: string, siteUrl: string): string {
   return `========================================================================
 CLONE FIEL OFFLINE — ${siteTitle.toUpperCase()}
 Origem: ${siteUrl}
-Gerado com: Pluck v0.9.1 (Extrator Web 100% Local)
+Gerado com: Pluck v0.9.2 (Extrator Web 100% Local)
 ========================================================================
 
 COMO VISUALIZAR ESTE CLONE COM FIDELIDADE TOTAL:
@@ -55,7 +55,7 @@ function readmeEn(siteTitle: string, siteUrl: string): string {
   return `========================================================================
 FAITHFUL OFFLINE CLONE — ${siteTitle.toUpperCase()}
 Source: ${siteUrl}
-Generated with: Pluck v0.9.1 (100% Local Web Extractor)
+Generated with: Pluck v0.9.2 (100% Local Web Extractor)
 ========================================================================
 
 HOW TO VIEW THIS CLONE WITH FULL FIDELITY:

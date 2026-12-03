@@ -592,7 +592,8 @@ export function rewriteHtmlDocument(
   const allScripts = doc.querySelectorAll('script');
   for (let i = 0; i < allScripts.length; i++) {
     const s = allScripts[i];
-    if (s.id === '__pluck_replay_shim__' || s.textContent?.includes('URL_MAP')) continue;
+    // shortcut: payload RSC do Next.js (self.__next_f) é dado do app e pode citar gtag/webmcp; nunca é telemetria
+    if (s.id === '__pluck_replay_shim__' || s.textContent?.includes('URL_MAP') || s.textContent?.includes('self.__next_f')) continue;
     const text = s.textContent || '';
     if (
       text.includes('google_tags_first_party') ||
