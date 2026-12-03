@@ -14,6 +14,7 @@ import { pageHtmlModule } from '../modules';
 import { captureFaithfulSite } from '../core/faithful/faithful-engine';
 import { isValidDocumentHtml } from '../core/capture/capture-engine';
 import { CdpNetworkRecorder } from '../core/faithful/cdp-recorder';
+import { DYNAMIC_MARK_HOOK } from '../core/faithful/dynamic-marker';
 import { detectLinkedExternalDomains } from '../core/faithful/crawler';
 import { isSpaSkeleton, serializeLiveDom } from '../core/faithful/dom-serializer';
 import { SessionRecorder } from '../core/faithful/session-recorder';
@@ -2364,6 +2365,13 @@ async function executeCaptureFlow() {
         isCaptureCancelled = true;
       });
       await activeRecorder.start();
+
+      // Hook de marcação antes do reload: o que o script da página insere é marcado e não gravado em dobro
+      try {
+        await activeRecorder.addInitScript(DYNAMIC_MARK_HOOK);
+      } catch (hookErr) {
+        console.warn('Hook de marcação dinâmica não instalado:', hookErr);
+      }
 
       // Recarrega a aba sob o depurador CDP para registrar 100% dos recursos iniciais (WASM, 3D, Shaders, Webfonts)
       if (chrome.tabs && typeof chrome.tabs.reload === 'function') {

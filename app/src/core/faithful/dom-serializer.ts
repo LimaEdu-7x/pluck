@@ -122,6 +122,8 @@ export function serializeLiveDom(
 
       case Node.ELEMENT_NODE: {
         const el = node as HTMLElement;
+        // Nó criado por script síncrono da página (dynamic-marker): a cópia recria ao rodar o script
+        if (el.hasAttribute('data-pluck-dyn')) return '';
         const tagName = el.tagName.toLowerCase();
 
         // Monta tag de abertura e atributos

@@ -185,6 +185,12 @@ export class CdpNetworkRecorder {
     } catch {}
   }
 
+  /** Instala um script antes de qualquer script da página, valendo para o próximo carregamento (CDP). */
+  public async addInitScript(source: string): Promise<void> {
+    this.throwIfDetached();
+    await this.send('Page.addScriptToEvaluateOnNewDocument', { source });
+  }
+
   public async evaluate(expression: string): Promise<any> {
     this.throwIfDetached();
     if (!this.attached || typeof chrome === 'undefined' || !chrome.debugger) {
