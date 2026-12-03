@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/hero3-dark.svg" />
-  <img src="assets/hero3-light.svg" alt="Pluck 0.9.0 — Painel lateral com modos de captura, ajuda por modo, opções de rolagem, idiomas PT/EN e saída em ZIP ou HTML único." width="100%" />
+  <img src="assets/hero3-light.svg" alt="Pluck 0.9.2 — Painel lateral com modos de captura, ajuda por modo (?), opções de rolagem, idiomas PT/EN e saída em ZIP ou HTML único." width="100%" />
 </picture>
 
 <p align="center">
@@ -12,7 +12,7 @@
   </a>
 </p>
 
-# Pluck (v0.9.0)
+# Pluck (v0.9.2)
 
 Extensão para Chrome e Edge (**Pluck - Baixar Sites** em português / **Pluck - Website Downloader** em inglês) que salva páginas, sites e mídias diretamente no seu navegador, com processamento **100% local**.
 
@@ -31,12 +31,12 @@ Extensão para Chrome e Edge (**Pluck - Baixar Sites** em português / **Pluck -
 
 ## Modos de captura
 
-Cada modo conta com o botão **`?`** no painel para consultar o que captura, o que não captura e os limites gerais antes de iniciar:
+Cada modo conta com o botão **`?`** no canto inferior direito do cartão para consultar o que captura, o que não captura e os limites gerais antes de iniciar:
 
-- **Esta página (cópia fiel):** baixa a página visível com estilos, fontes, imagens e recursos carregados em um pacote ZIP pronto para abrir localmente.
-- **Só HTML:** gera um único arquivo `.html` leve da página atual (imagens e vídeos continuam apontando para o site original e exigem internet).
-- **Site inteiro:** segue links internos do mesmo site com limites configuráveis de páginas (padrão 20), profundidade (padrão 2 níveis) e opção de subdomínios.
-- **Somente mídias:** extrai imagens, vetores SVG, vídeos e áudios em pastas separadas (`/IMAGENS`, `/VETORES`, `/VIDEOS`, `/AUDIOS`).
+- **Esta página (cópia fiel):** baixa a página visível com estilos, fontes, imagens e animações em um pacote ZIP pronto para abrir sem internet.
+- **Só HTML:** gera um único arquivo `.html` leve da página atual (imagens e vídeos continuam no site original e exigem internet).
+- **Site inteiro:** segue links internos do mesmo site (`OPÇÕES →`) com limites configuráveis de páginas (padrão 20), profundidade (padrão 2 níveis) e opção de subdomínios.
+- **Somente mídias:** extrai imagens, vetores SVG, vídeos e áudios (`FILTROS →`) em pastas separadas (`/IMAGENS`, `/VETORES`, `/VIDEOS`, `/AUDIOS`).
 
 ## Abrir no computador com `abrir.bat`
 
@@ -48,9 +48,9 @@ Todo ZIP gerado nos modos **Esta página** e **Site inteiro** inclui o **`abrir.
 
 ## Controles e proteção de navegação
 
-- **Rolagem configurável:** padrão **Sem limite (até o fim)**, com opções de **10 telas** e **30 segundos**. Se detectar rolagem infinita em modo Sem limite, a captura cai para 10 telas e exibe aviso em PT/EN.
+- **Rolagem configurável:** padrão **Sem limite (até o fim)**, com opções **Rolar até 10 telas** e **Rolar por tempo (30 segundos)**. Se detectar rolagem infinita em modo Sem limite, a captura cai para 10 telas e exibe aviso em PT/EN.
 - **Gravação manual:** permite clicar, abrir menus e rolar a página antes de salvar.
-- **Pular / Parar e salvar:** avança etapas ou gera o pacote com o que já foi capturado até o momento.
+- **Pular / Parar e salvar / Baixar novamente:** avança etapas, gera o pacote com o que já foi capturado ou baixa o arquivo gerado novamente direto da tela de conclusão.
 - **Tela de aviso ao sair da captura:** ao clicar em um link externo que não faz parte do ZIP, o Pluck exibe um aviso autocontido (sem rede) mostrando o destino, com botão principal **Voltar à página capturada** e botão secundário **Abrir no site original** (na mesma aba, informando que precisa de internet).
 
 ## Limitações honestas
