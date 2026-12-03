@@ -309,9 +309,10 @@ describe('Rewriter Fiel: Reescrita Completa de Documento HTML e CSS', () => {
 
     const rewritten = rewriteHtmlDocument(html, pageUrl, 'index.html', map);
 
-    expect(rewritten).toContain('href="offline-fallback.html"');
-    expect(rewritten).toContain('data-pluck-uncaptured="true"');
-    expect(rewritten).toContain('title="Domínio externo não incluído (landonorris.store)"');
+    // link de navegação externo sem arquivo: URL absoluta, nunca o fallback (que vira 127.0.0.1/offline-fallback.html)
+    expect(rewritten).toContain('href="https://landonorris.store/"');
+    expect(rewritten).not.toContain('href="offline-fallback.html"');
+    expect(rewritten).not.toContain('data-pluck-uncaptured="true"');
   });
 
   it('remove artefatos de reveal (.high-line-reveal, etc.) que causam barras sólidas duplicadas', () => {

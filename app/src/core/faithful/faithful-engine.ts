@@ -36,6 +36,8 @@ export async function captureFaithfulSite(
   // Teto de bytes = limite escolhido pelo usuário (antes o motor cortava em 150 MB, mesmo com 500 MB escolhidos)
   const byteCap = options.limits?.maxBytes || MAX_CDP_BYTES;
   let capReached: 'bytes' | 'files' | undefined;
+  const outcomes = new Map<string, string>(); // url -> motivo factual de não gravar
+  let prunedUnwritten = 0; // itens tirados do mapa por não terem sido gravados (contam como pulados)
 
   let recorder: CdpNetworkRecorder | null = null;
   const files: Record<string, Uint8Array> = {};
@@ -174,6 +176,7 @@ export async function captureFaithfulSite(
             options.onProgress(loaded, total, item);
           }
         }, { maxBytes: byteCap });
+        for (const [u, r] of recorder.bodyMissing) outcomes.set(u, r);
         capturedResources.push(...cdpResources);
       } catch (err) {
         if (!detachIsInterruption(err)) throw err;
@@ -211,7 +214,8 @@ export async function captureFaithfulSite(
       urlToZipMap,
       files,
       {
-        maxResources: MAX_CDP_RESOURCES,
+        maxResources: MAX_CDP_RESOURCES, outcomes,
+        jsSources: jsSourcesOf(capturedResources),
         maxBytes: byteCap,
         currentTotalBytes: totalBytes
       }
@@ -230,7 +234,7 @@ export async function captureFaithfulSite(
           urlToZipMap,
           files,
           {
-            maxResources: MAX_CDP_RESOURCES,
+            maxResources: MAX_CDP_RESOURCES, outcomes,
             maxBytes: byteCap,
             currentTotalBytes: totalBytes
           }
@@ -271,7 +275,7 @@ export async function captureFaithfulSite(
         urlToZipMap,
         files,
         {
-          maxResources: MAX_CDP_RESOURCES,
+          maxResources: MAX_CDP_RESOURCES, outcomes,
           maxBytes: byteCap,
           currentTotalBytes: totalBytes
         }
@@ -382,6 +386,7 @@ export async function captureFaithfulSite(
           }
 
           if (!res.ok && !isRootRefetch) failedPages++;
+          if (!res.ok) outcomes.set(next.url, `http-${res.status}`);
           if (res.ok) {
             const subHtml = await res.text();
             if (guard?.reason) break; // saiu da origem/fechou durante o download: não salva a página
@@ -397,7 +402,7 @@ export async function captureFaithfulSite(
               urlToZipMap,
               files,
               {
-                maxResources: MAX_CDP_RESOURCES,
+                maxResources: MAX_CDP_RESOURCES, outcomes,
                 maxBytes: byteCap,
                 currentTotalBytes: totalBytes
               }
@@ -431,6 +436,7 @@ export async function captureFaithfulSite(
     emitPages(true);
 
     // 7. Processa e adiciona recursos ao ZIP
+    resolveZipCollisions(urlToZipMap, files);
     for (const res of capturedResources) {
       const isHtml = res.mimeType.includes('html') || res.url.endsWith('.html');
       const isEmpty = typeof res.data === 'string' ? res.data.length === 0 : res.data.byteLength === 0;
@@ -469,10 +475,12 @@ export async function captureFaithfulSite(
       if (zipPath.endsWith('.wasm')) {
         if (dataBytes.byteLength < 8) {
           console.warn('[Faithful Engine] WASM coletado via CDP vazio (< 8 bytes), rejeitado:', res.url);
+          outcomes.set(res.url, 'wasm-invalido-corpo-curto');
           continue;
         }
         if (dataBytes[0] !== 0x00 || dataBytes[1] !== 0x61 || dataBytes[2] !== 0x73 || dataBytes[3] !== 0x6d) {
           console.warn('[Faithful Engine] WASM coletado via CDP sem magic bytes 0061736d, rejeitado:', res.url);
+          outcomes.set(res.url, 'wasm-invalido-sem-magic');
           continue;
         }
       }
@@ -495,6 +503,14 @@ export async function captureFaithfulSite(
           urlToZipMap.set(res.url.replace(/rive_fallback\.wasm$/, 'rive.wasm'), mainZip);
         }
       }
+    }
+
+    // Itens do mapa que o laço de escrita não gravou: motivo factual, e fora do mapa (só guarda o gravado)
+    for (const [u, z] of [...urlToZipMap]) {
+      if (files[z] || z.endsWith('.html')) continue;
+      if (!outcomes.has(u)) outcomes.set(u, capReached ? `teto-${capReached}` : 'nao-gravado');
+      urlToZipMap.delete(u);
+      prunedUnwritten++;
     }
 
     // 7.1 Reescreve todos os arquivos CSS presentes em files (incluindo os baixados via crawler)
@@ -543,6 +559,12 @@ export async function captureFaithfulSite(
     files['offline-fallback.html'] = fallbackBytes;
     totalBytes += fallbackBytes.byteLength;
 
+    for (const [u, z] of [...urlToZipMap]) {
+      if (files[z]) continue;
+      if (!outcomes.has(u)) outcomes.set(u, capReached ? `teto-${capReached}` : 'nao-gravado');
+      urlToZipMap.delete(u);
+      prunedUnwritten++;
+    }
     // 8.1. Grava urlmap.json com todas as URLs capturadas pelo CDP higienizadas (FIEL-04)
     // Só entram URLs da própria cópia: mesma origem da página, ou citadas no HTML/CSS capturado (B4 b)
     const referencedText = Object.entries(files)
@@ -551,9 +573,10 @@ export async function captureFaithfulSite(
       .join('\n');
     const pageOrigin = (() => { try { return new URL(pageUrl).origin; } catch { return ''; } })();
     const urlMapJsonObj: Record<string, string> = {};
-    let skippedAssets = 0;
+    let skippedAssets = prunedUnwritten;
     for (const [rawUrl, targetZip] of urlToZipMap.entries()) {
-      if (rawUrl.startsWith('data:') || rawUrl.startsWith('blob:') || !targetZip) continue;
+      // Só URLs http(s) de recursos gravados entram no mapa
+      if (!/^https?:\/\//i.test(rawUrl) || !targetZip) continue;
       if (isBrowserExtensionUrl(rawUrl)) continue;
       // Só entra no mapa o que foi de fato gravado no ZIP (B1: antes o mapa listava itens cortados pelo teto)
       if (!files[targetZip]) { skippedAssets++; continue; }
@@ -591,6 +614,8 @@ export async function captureFaithfulSite(
       warnings.totalPages = 1 + attemptedSubpages;
     }
     if (networkLost) warnings.networkLost = true;
+    const missing = collectMissing(outcomes, urlToZipMap, files, pageUrl);
+    if (missing.length) warnings.missing = missing;
 
     return {
       filename: `${cleanName || 'site'}-fiel.zip`,
@@ -793,6 +818,7 @@ export function extractStaticAssetCandidates(
       continue;
     }
     try {
+      if (!isPlausibleResourceToken(raw)) continue;
       const fullUrl = new URL(raw, baseUrl).href;
       const parsed = new URL(fullUrl);
       if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
@@ -804,6 +830,127 @@ export function extractStaticAssetCandidates(
   return [...new Set(validUrls)];
 }
 
+// Token relativo com vírgula, espaço ou aspas não é caminho de arquivo (ex.: trecho de JS "i.href,location.href")
+export function isPlausibleResourceToken(raw: string): boolean {
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) || raw.startsWith('//')) return true;
+  return !/[\s,'"<>{}`()\\]/.test(raw);
+}
+
+// Caminho que é arquivo e pasta ao mesmo tempo (ex.: beacon.min.js e beacon.min.js/x.html) não cabe no disco:
+// o arquivo ganha um sufixo fixo, o mesmo para o mesmo caminho, e o mapa acompanha
+export function resolveZipCollisions(urlToZipMap: Map<string, string>, files: Record<string, Uint8Array>): void {
+  const all = new Set<string>([...Object.keys(files), ...urlToZipMap.values()]);
+  const dirs = new Set<string>();
+  for (const p of all) {
+    const parts = p.split('/');
+    for (let i = 1; i < parts.length; i++) dirs.add(parts.slice(0, i).join('/'));
+  }
+  for (const p of [...all].filter((x) => dirs.has(x))) {
+    const np = `${p}__arquivo`;
+    if (files[p]) { files[np] = files[p]; delete files[p]; }
+    for (const [k, v] of urlToZipMap) if (v === p) urlToZipMap.set(k, np);
+  }
+}
+
+// Referências de HTML/CSS salvos que apontam para um arquivo que não existe no ZIP
+export function findUnresolvedRefs(files: Record<string, Uint8Array>, pageUrl: string): string[] {
+  let origin = '';
+  try { origin = new URL(pageUrl).origin; } catch {}
+  const out = new Set<string>();
+  for (const [name, bytes] of Object.entries(files)) {
+    if (!/\.(html?|css)$/i.test(name)) continue;
+    const txt = new TextDecoder().decode(bytes);
+    const refs: string[] = [];
+    if (/\.html?$/i.test(name)) {
+      // Só atributos reais do DOM: texto de scripts inline não conta como referência
+      new DOMParser().parseFromString(txt, 'text/html').querySelectorAll('link[href], script[src], img[src], source[src]').forEach((el) => {
+        const v = el.getAttribute('href') ?? el.getAttribute('src') ?? '';
+        if (v) refs.push(v);
+      });
+    } else {
+      for (const m of txt.matchAll(/url\(\s*['"]?([^'")#?]+)['"]?\s*\)/gi)) refs.push(m[1]);
+    }
+    const dir = name.includes('/') ? name.slice(0, name.lastIndexOf('/')) : '';
+    for (const raw of refs) {
+      const ref = raw.trim();
+      if (!ref || /^(data:|blob:|mailto:|javascript:|#)/i.test(ref)) continue;
+      let zipRef = '';
+      let shown = '';
+      if (/^https?:\/\//i.test(ref)) {
+        // Absoluta e do mesmo site (URL sem arquivo mantida): conta; de outro domínio não é do pacote
+        try { if (new URL(ref).origin !== origin) continue; } catch { continue; }
+        zipRef = mapUrlToZipPath(ref, pageUrl);
+        shown = ref;
+      } else {
+        const joined = ref.startsWith('/') ? ref.slice(1) : (dir ? `${dir}/${ref}` : ref);
+        zipRef = joined.split(/[?#]/)[0].split('/').reduce<string[]>((acc, p) => {
+          if (p === '..') acc.pop();
+          else if (p && p !== '.') acc.push(p);
+          return acc;
+        }, []).join('/');
+        shown = `${origin}/${zipRef}`;
+      }
+      if (!zipRef || files[zipRef]) continue;
+      out.add(shown);
+    }
+  }
+  return [...out];
+}
+
+// Motivo factual de cada item que ficou fora do ZIP (aviso, nunca silêncio). Só entra o que não foi gravado.
+export function collectMissing(
+  outcomes: Map<string, string>,
+  urlToZipMap: Map<string, string>,
+  files: Record<string, Uint8Array>,
+  pageUrl: string
+): Array<{ url: string; reason: string }> {
+  const out: Array<{ url: string; reason: string }> = [];
+  const seen = new Set<string>();
+  const written = (u: string) => {
+    const z = urlToZipMap.get(u);
+    return !!z && !!files[z];
+  };
+  for (const [u, reason] of outcomes) {
+    if (written(u)) continue;
+    const url = sanitizeUrlForStorage(u, pageUrl);
+    if (seen.has(url)) continue;
+    seen.add(url);
+    out.push({ url, reason });
+  }
+  for (const url of findUnresolvedRefs(files, pageUrl)) {
+    if (seen.has(url)) continue;
+    seen.add(url);
+    out.push({ url, reason: 'referenciado-sem-tentativa-registrada' });
+  }
+  return out.slice(0, 300);
+}
+
+// Especificadores relativos de import() e import/export ... from em JS (ignora pacotes npm sem caminho)
+export function extractJsImportSpecifiers(js: string): string[] {
+  const out = new Set<string>();
+  const patterns = [
+    /\bimport\s*\(\s*(['"])([^'"\n]+)\1\s*\)/g,
+    /\bimport\s+(?:[\w*{}\s,$]+?\s+from\s+)?(['"])([^'"\n]+)\1/g,
+    /\bexport\s+[^'";]*?\s+from\s+(['"])([^'"\n]+)\1/g
+  ];
+  for (const re of patterns) {
+    for (const m of js.matchAll(re)) {
+      const spec = m[2];
+      if (spec && (spec.startsWith('./') || spec.startsWith('../') || spec.startsWith('/'))) out.add(spec);
+    }
+  }
+  return [...out];
+}
+
+// Fontes JS já capturadas pelo CDP: o motor lê os imports delas para achar chunks que o browser não pediu
+export function jsSourcesOf(
+  res: Array<{ url: string; mimeType: string; data: Uint8Array | string }>
+): Array<{ url: string; text: string }> {
+  return res
+    .filter((r) => /javascript|ecmascript/i.test(r.mimeType) || /\.m?js$/i.test(r.url))
+    .map((r) => ({ url: r.url, text: typeof r.data === 'string' ? r.data : new TextDecoder().decode(r.data) }));
+}
+
 // Baixa concorrentemente recursos estáticos descobertos que não foram capturados pelo CDP
 export async function downloadMissingStaticAssets(
   html: string,
@@ -811,18 +958,26 @@ export async function downloadMissingStaticAssets(
   rootPageUrl: string,
   urlToZipMap: Map<string, string>,
   files: Record<string, Uint8Array>,
-  limits?: { maxResources?: number; maxBytes?: number; currentTotalBytes?: number }
+  limits?: { maxResources?: number; maxBytes?: number; currentTotalBytes?: number; outcomes?: Map<string, string>; jsSources?: Array<{ url: string; text: string }> }
 ): Promise<{ addedBytes: number; addedCount: number; externalCount: number }> {
   const isRootLocal = isLocalhostPage(rootPageUrl);
   const maxRes = limits?.maxResources || MAX_CDP_RESOURCES;
   const maxB = limits?.maxBytes || MAX_CDP_BYTES;
   let currentBytes = limits?.currentTotalBytes || 0;
+  const outcomes = limits?.outcomes;
 
   let addedBytes = 0;
   let addedCount = 0;
   let externalCount = 0;
 
-  const candidates = extractStaticAssetCandidates(html, baseUrl);
+  const candidates = [
+    ...extractStaticAssetCandidates(html, baseUrl),
+    ...(limits?.jsSources ?? []).flatMap((s) =>
+      extractJsImportSpecifiers(s.text).flatMap((spec) => {
+        try { return [new URL(spec, s.url).href]; } catch { return []; }
+      })
+    )
+  ];
 
   const toFetch: { url: string; zipPath: string }[] = [];
   for (const candUrl of candidates) {
@@ -852,6 +1007,16 @@ export async function downloadMissingStaticAssets(
 
   const CONCURRENCY = 12;
   const queue = [...toFetch];
+  const enqueue = (u: string) => {
+    const clean = u.split('?')[0];
+    if (urlToZipMap.has(u) || urlToZipMap.has(clean)) return;
+    if (!validateUrl(u, isRootLocal).valid) return;
+    const z = mapUrlToZipPath(u, rootPageUrl);
+    if (!z) return;
+    if (files[z]) { urlToZipMap.set(u, z); urlToZipMap.set(clean, z); return; }
+    if (queue.some((q) => q.url === u)) return;
+    queue.push({ url: u, zipPath: z });
+  };
 
   async function worker() {
     while (queue.length > 0) {
@@ -864,7 +1029,7 @@ export async function downloadMissingStaticAssets(
 
       try {
         const resp = await fetch(item.url, { signal: AbortSignal.timeout(8000) });
-        if (!resp.ok) continue;
+        if (!resp.ok) { outcomes?.set(item.url, `http-${resp.status}`); continue; }
 
         // [SSRF Guard] Valida URL final após eventuais redirecionamentos
         if (resp.url) {
@@ -879,12 +1044,14 @@ export async function downloadMissingStaticAssets(
         if (item.zipPath.endsWith('.wasm')) {
           if (buf.byteLength < 8) {
             console.warn('[Faithful Engine] WASM vazio (< 8 bytes) rejeitado:', item.url);
+            outcomes?.set(item.url, 'wasm-invalido-corpo-curto');
             continue;
           }
           const checkUint = new Uint8Array(buf.slice(0, 4));
           // Magic bytes: 0x00, 0x61, 0x73, 0x6d ('\0asm')
           if (checkUint[0] !== 0x00 || checkUint[1] !== 0x61 || checkUint[2] !== 0x73 || checkUint[3] !== 0x6d) {
             console.warn('[Faithful Engine] WASM sem magic bytes 0061736d rejeitado:', item.url);
+            outcomes?.set(item.url, 'wasm-invalido-sem-magic');
             continue;
           }
         }
@@ -893,6 +1060,11 @@ export async function downloadMissingStaticAssets(
         files[item.zipPath] = uint;
         urlToZipMap.set(item.url, item.zipPath);
         urlToZipMap.set(item.url.split('?')[0], item.zipPath);
+        if (/\.m?js$/i.test(item.zipPath)) {
+          for (const spec of extractJsImportSpecifiers(new TextDecoder().decode(uint))) {
+            try { enqueue(new URL(spec, item.url).href); } catch {}
+          }
+        }
 
         // Se baixou rive.wasm ou rive_fallback.wasm, garante que o par correspondente exista no ZIP
         if (item.zipPath.endsWith('/rive.wasm') || item.zipPath === 'rive.wasm') {
@@ -925,6 +1097,7 @@ export async function downloadMissingStaticAssets(
             for (const nu of nestedUrls) {
               const rawNu = nu[1];
               if (!rawNu || rawNu.startsWith('data:') || rawNu.startsWith('blob:') || rawNu.startsWith('#')) continue;
+              if (!isPlausibleResourceToken(rawNu)) continue;
               try {
                 const nestedFull = new URL(rawNu, item.url).href;
                 const cleanNested = nestedFull.split('?')[0].split('#')[0];
@@ -936,6 +1109,7 @@ export async function downloadMissingStaticAssets(
                   const nestedZip = mapUrlToZipPath(nestedFull, rootPageUrl);
                   if (nestedZip && !files[nestedZip]) {
                     const nResp = await fetch(nestedFull, { signal: AbortSignal.timeout(8000) });
+                    if (!nResp.ok) outcomes?.set(nestedFull, `http-${nResp.status}`);
                     if (nResp.ok) {
                       if (nResp.url) {
                         const nPostCheck = validateUrl(nResp.url, isRootLocal);
@@ -961,8 +1135,9 @@ export async function downloadMissingStaticAssets(
             }
           } catch {}
         }
-      } catch {
-        // Ignora falha de download individual
+      } catch (e: any) {
+        // Falha de download individual: registra o motivo, não derruba a captura
+        outcomes?.set(item.url, e?.name === 'TimeoutError' || e?.name === 'AbortError' ? 'timeout-8s' : `erro-de-rede:${e?.name || 'desconhecido'}`);
       }
     }
   }

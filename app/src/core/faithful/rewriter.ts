@@ -250,24 +250,10 @@ export function normalizeImages(
           rewrittenParts.push(`${rel}${descriptor}`);
           if (!firstLocalRel) firstLocalRel = rel;
           resolved = true;
-        } else {
-          for (const [rawUrl, tz] of urlToZipMap.entries()) {
-            if (
-              rawUrl === candFull ||
-              rawUrl === urlCandidate ||
-              rawUrl.includes(urlCandidate) ||
-              urlCandidate.includes(rawUrl)
-            ) {
-              const rel = getRelativePath(currentZipPath, tz);
-              rewrittenParts.push(`${rel}${descriptor}`);
-              if (!firstLocalRel) firstLocalRel = rel;
-              resolved = true;
-              break;
-            }
-          }
         }
         if (!resolved && !urlCandidate.startsWith('http://') && !urlCandidate.startsWith('https://') && !urlCandidate.startsWith('//')) {
-          rewrittenParts.push(part);
+          // sem arquivo gravado: URL absoluta, nunca o caminho relativo original
+          rewrittenParts.push(/^https?:/.test(candFull) ? `${candFull}${descriptor}` : part);
         }
       }
 
@@ -321,23 +307,10 @@ export function normalizeImages(
           const rel = getRelativePath(currentZipPath, targetZip);
           rewrittenParts.push(`${rel}${descriptor}`);
           resolved = true;
-        } else {
-          for (const [rawUrl, tz] of urlToZipMap.entries()) {
-            if (
-              rawUrl === candFull ||
-              rawUrl === urlCandidate ||
-              rawUrl.includes(urlCandidate) ||
-              urlCandidate.includes(rawUrl)
-            ) {
-              const rel = getRelativePath(currentZipPath, tz);
-              rewrittenParts.push(`${rel}${descriptor}`);
-              resolved = true;
-              break;
-            }
-          }
         }
         if (!resolved && !urlCandidate.startsWith('http://') && !urlCandidate.startsWith('https://') && !urlCandidate.startsWith('//')) {
-          rewrittenParts.push(part);
+          // sem arquivo gravado: URL absoluta, nunca o caminho relativo original
+          rewrittenParts.push(/^https?:/.test(candFull) ? `${candFull}${descriptor}` : part);
         }
       }
       if (rewrittenParts.length > 0) {
@@ -509,15 +482,6 @@ export function rewriteHtmlDocument(
         urlToZipMap.get(href) ||
         urlToZipMap.get(cleanUrl);
 
-      // Tenta correspondência flexível para stylesheets de CDN (ex: fonts.googleapis.com)
-      if (!targetZip && href.includes('fonts.googleapis.com')) {
-        for (const [orig, tz] of urlToZipMap.entries()) {
-          if (orig.includes('fonts.googleapis.com') && tz.endsWith('.css')) {
-            targetZip = tz;
-            break;
-          }
-        }
-      }
 
       if (targetZip) {
         const rel = getRelativePath(currentZipPath, targetZip);
@@ -527,6 +491,8 @@ export function rewriteHtmlDocument(
         if (rel.includes('icon')) {
           el.setAttribute('href', BLOCKED_IMAGE_DATA);
         }
+      } else if (/stylesheet|preload|icon|manifest/i.test(el.getAttribute('rel') || '')) {
+        el.setAttribute('href', resolvedUrl); // sem arquivo gravado: mantém a URL absoluta
       }
     } catch {}
   }
@@ -583,17 +549,6 @@ export function rewriteHtmlDocument(
         urlToZipMap.get(cleanUrl) ||
         urlToZipMap.get(cleanSrc);
 
-      if (!targetZip) {
-        const filename = cleanUrl.split('/').pop();
-        if (filename && filename.includes('.')) {
-          for (const [k, v] of urlToZipMap.entries()) {
-            if (k.endsWith('/' + filename) || k.split('?')[0].endsWith('/' + filename)) {
-              targetZip = v;
-              break;
-            }
-          }
-        }
-      }
 
       if (targetZip) {
         const rel = getRelativePath(currentZipPath, targetZip);
@@ -601,6 +556,8 @@ export function rewriteHtmlDocument(
       } else if (src.startsWith('http://') || src.startsWith('https://') || src.startsWith('//')) {
         el.setAttribute('type', 'application/blocked');
         el.removeAttribute('src');
+      } else {
+        el.setAttribute('src', resolvedUrl); // sem arquivo gravado: mantém a URL absoluta
       }
     } catch {}
   }
@@ -707,6 +664,8 @@ export function rewriteHtmlDocument(
         el.setAttribute('src', getRelativePath(currentZipPath, targetZip));
       } else if (src.startsWith('http://') || src.startsWith('https://') || src.startsWith('//')) {
         el.setAttribute('src', BLOCKED_IMAGE_DATA);
+      } else {
+        el.setAttribute('src', resolvedUrl); // sem arquivo gravado: mantém a URL absoluta
       }
     } catch {}
   }
@@ -729,16 +688,10 @@ export function rewriteHtmlDocument(
       } else {
         const u = new URL(resolvedUrl);
         const b = new URL(pageUrl);
-        if (isSinglePageScope && u.origin === b.origin && u.pathname !== b.pathname) {
-          // Subpágina interna não capturada no modo 'Esta página': direciona para offline-fallback.html
-          a.setAttribute('href', getRelativePath(currentZipPath, 'offline-fallback.html'));
-          a.setAttribute('data-pluck-uncaptured', 'true');
-          a.setAttribute('title', 'Página não capturada neste pacote (Modo Esta página)');
-        } else if (u.origin !== b.origin) {
-          // Link para domínio externo não confirmado/capturado: direciona para offline-fallback.html (nunca tela branca)
-          a.setAttribute('href', getRelativePath(currentZipPath, 'offline-fallback.html'));
-          a.setAttribute('data-pluck-uncaptured', 'true');
-          a.setAttribute('title', `Domínio externo não incluído (${u.hostname})`);
+        // Página interna ou domínio externo sem arquivo gravado: link de navegação mantém a URL absoluta.
+        // Nunca vai para offline-fallback.html (o fallback é só para recursos; antes mandava o link do GitHub para 127.0.0.1)
+        if ((isSinglePageScope && u.origin === b.origin && u.pathname !== b.pathname) || u.origin !== b.origin) {
+          a.setAttribute('href', resolvedUrl);
         }
       }
     } catch {}
@@ -776,17 +729,6 @@ export function rewriteCssContent(
         urlToZipMap.get(decodedResolved) ||
         urlToZipMap.get(decodedClean);
 
-      if (!targetZip) {
-        const filename = cleanResolved.split('/').pop();
-        if (filename && filename.includes('.')) {
-          for (const [k, v] of urlToZipMap.entries()) {
-            if (k.endsWith('/' + filename) || k.split('?')[0].endsWith('/' + filename)) {
-              targetZip = v;
-              break;
-            }
-          }
-        }
-      }
 
       if (targetZip) {
         const rel = getRelativePath(currentZipPath, targetZip);
@@ -801,6 +743,7 @@ export function rewriteCssContent(
       ) {
         return `url(${quote}${BLOCKED_IMAGE_DATA}${quote})`;
       }
+      if (/^https?:\/\//i.test(resolved)) return `url(${quote}${resolved}${quote})`; // sem arquivo gravado: URL absoluta
     } catch {}
     return match;
   });

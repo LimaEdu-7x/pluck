@@ -1107,6 +1107,14 @@ input[type="checkbox"]:focus-visible {
   text-align: center;
   padding: 18px 0 10px;
   gap: 4px;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.progress-hero > * {
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .progress-pct-huge {
@@ -1116,7 +1124,29 @@ input[type="checkbox"]:focus-visible {
   white-space: nowrap;
   font-weight: 400;
   color: var(--text-primary);
-  line-height: 1;
+  line-height: 1.1;
+  max-width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+#scrollPct {
+  font-size: clamp(18px, 5.5vw, 26px);
+  line-height: 1.25;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0 4px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .progress-status-sub {
@@ -1183,9 +1213,13 @@ input[type="checkbox"]:focus-visible {
   align-items: baseline;
 }
 
-/* o valor nunca parte no meio; quem quebra é o rótulo */
+/* o valor nunca parte no meio; quem quebra é o rótulo (trunca com reticências se exceder) */
 .m-val {
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 60%;
+  flex-shrink: 1;
 }
 
 .m-lbl {

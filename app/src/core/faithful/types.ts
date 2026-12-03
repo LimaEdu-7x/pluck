@@ -53,6 +53,7 @@ export interface FaithfulCaptureStats {
 export interface FaithfulCaptureWarnings {
   mainStatus?: number;   // HTTP da página principal quando >= 400
   failedPages?: number;  // Site inteiro: páginas com HTTP >= 400 ou erro de rede
+  missing?: Array<{ url: string; reason: string }>; // itens fora do ZIP, com motivo factual
   totalPages?: number;   // Site inteiro: páginas tentadas (inclui a principal)
   networkLost?: boolean; // a rede caiu durante o crawl
   limitReached?: 'bytes' | 'files'; // teto atingido: o pacote foi cortado (aviso, nunca silêncio)

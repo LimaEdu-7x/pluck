@@ -91,6 +91,8 @@ export class CdpNetworkRecorder {
   private frozen = false;
   private documentStatuses = new Map<string, number>();
   private detachCallbacks = new Set<(err: DebuggerDetachedError) => void>();
+  /** Motivo por URL de recurso visto no CDP que não entrou na coleta */
+  readonly bodyMissing = new Map<string, string>();
 
   private origin = '';
 
@@ -277,6 +279,7 @@ export class CdpNetworkRecorder {
       } catch {
         this.throwIfDetached();
         // Ignora recursos cujo corpo foi descartado pelo browser ou opaco
+        this.bodyMissing.set(sanitizeUrlForStorage(req.url), 'corpo-indisponivel-no-cdp');
       }
     }
 
