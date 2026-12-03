@@ -66,18 +66,21 @@ describe('Release 0.9.0 UI: Versão, i18n, Ajuda (?), Checkboxes e Aviso de Saí
   });
 
   describe('(2) i18n PT/EN + _locales + engrenagem no cabeçalho', () => {
-    it('manifest usa __MSG_extName__ / __MSG_extDescription__ com default_locale en e _locales pt/en', () => {
+    it('manifest usa __MSG_extName__ / __MSG_extDescription__ com default_locale en e _locales pt_BR, pt_PT e en', () => {
       const appRoot = path.resolve(__dirname, '../..');
       const manifest = JSON.parse(fs.readFileSync(path.join(appRoot, 'manifest.json'), 'utf-8'));
-      const ptMsg = JSON.parse(fs.readFileSync(path.join(appRoot, 'public/_locales/pt/messages.json'), 'utf-8'));
+      const ptBrMsg = JSON.parse(fs.readFileSync(path.join(appRoot, 'public/_locales/pt_BR/messages.json'), 'utf-8'));
+      const ptPtMsg = JSON.parse(fs.readFileSync(path.join(appRoot, 'public/_locales/pt_PT/messages.json'), 'utf-8'));
       const enMsg = JSON.parse(fs.readFileSync(path.join(appRoot, 'public/_locales/en/messages.json'), 'utf-8'));
 
       expect(manifest.name).toBe('__MSG_extName__');
       expect(manifest.description).toBe('__MSG_extDescription__');
       expect(manifest.default_locale).toBe('en');
-      expect(ptMsg.extName.message).toBe('Pluck');
+      expect(ptBrMsg.extName.message).toBe('Pluck');
+      expect(ptPtMsg.extName.message).toBe('Pluck');
       expect(enMsg.extName.message).toBe('Pluck');
-      expect(ptMsg.extDescription.message).toContain('Extrator');
+      expect(ptBrMsg.extDescription.message).toContain('Extrator');
+      expect(ptPtMsg.extDescription.message).toContain('Extrator');
       expect(enMsg.extDescription.message).toContain('extractor');
     });
 
