@@ -24,9 +24,9 @@ describe('Opener Scripts Security and Navigation (FIEL-01, FIEL-07 & Multi-Page)
     expect(ps1).not.toContain('Access-Control-Allow-Origin: *');
   });
 
-  it('abrir.ps1 valida caminho canônico com .StartsWith($baseDir) para prevenir Path Traversal (FIEL-01)', () => {
+  it('abrir.ps1 valida caminho canônico com raiz terminada em separador para prevenir Path Traversal (FIEL-01)', () => {
     const ps1 = generateAbrirPs1();
-    expect(ps1).toContain('$targetPath.StartsWith($baseDir');
+    expect(ps1).toContain('$targetPath.StartsWith($root');
     expect(ps1).toContain('403');
   });
 

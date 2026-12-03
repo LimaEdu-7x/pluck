@@ -2382,6 +2382,8 @@ async function executeCaptureFlow() {
       }
     } catch (e) {
       console.warn('Não foi possível iniciar gravador CDP antes do autoscroll:', e);
+      // Sem stop, o hook instalado no reload ficaria na aba do usuário
+      if (activeRecorder) await activeRecorder.stop().catch(() => {});
       activeRecorder = null;
     }
   }

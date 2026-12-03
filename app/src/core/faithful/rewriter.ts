@@ -701,7 +701,13 @@ export function rewriteHtmlDocument(
   for (let i = 0; i < anchors.length; i++) {
     const a = anchors[i];
     const href = a.getAttribute('href');
-    if (!href || href.startsWith('#') || href.startsWith('javascript:') || href.startsWith('mailto:') || href.startsWith('tel:')) continue;
+    if (!href) continue;
+    // Esquema perigoso: o navegador ignora maiúsculas, espaços e tab/quebra de linha no esquema
+    if (/^(javascript|vbscript|data):/i.test(href.replace(/[\s\u0000-\u001f]/g, ''))) {
+      a.removeAttribute('href');
+      continue;
+    }
+    if (href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:')) continue;
     try {
       const resolvedUrl = new URL(href, pageUrl).href;
       const cleanUrl = resolvedUrl.split('?')[0];

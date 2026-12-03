@@ -230,6 +230,15 @@ try {
     $res = $ctx.Response
 
     try {
+      # Anti DNS rebinding: só aceita o Host do próprio loopback nesta porta
+      $hostHdr = [string]$req.Headers['Host']
+      if ($hostHdr -ne "127.0.0.1:$port" -and $hostHdr -ne "localhost:$port") {
+        $res.StatusCode = 403
+        $msg = [System.Text.Encoding]::UTF8.GetBytes("403 Proibido: Host nao permitido")
+        $res.OutputStream.Write($msg, 0, $msg.Length)
+        continue
+      }
+
       # Sem CORS aberto (FIEL-01)
       $rawPath = $req.Url.LocalPath.TrimStart('/')
       if (-not $rawPath -or $rawPath -eq '/') {
@@ -238,8 +247,9 @@ try {
       $decoded = [System.Uri]::UnescapeDataString($rawPath)
       $targetPath = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($baseDir, $decoded))
 
-      # Prevenção rigorosa de Path Traversal (FIEL-01)
-      if (-not $targetPath.StartsWith($baseDir, [System.StringComparison]::OrdinalIgnoreCase)) {
+      # Prevenção rigorosa de Path Traversal (FIEL-01): raiz com separador, para que irmãs como clone-b fiquem de fora
+      $root = $baseDir.TrimEnd('\\') + '\\'
+      if (-not ($targetPath.Equals($baseDir.TrimEnd('\\'), [System.StringComparison]::OrdinalIgnoreCase) -or $targetPath.StartsWith($root, [System.StringComparison]::OrdinalIgnoreCase))) {
         $res.StatusCode = 403
         $msg = [System.Text.Encoding]::UTF8.GetBytes("403 Proibido: Acesso fora do diretorio do clone")
         $res.OutputStream.Write($msg, 0, $msg.Length)

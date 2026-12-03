@@ -357,7 +357,10 @@ export function generateReplayShim(urlMap: Record<string, string>): string {
     return html.replace(/(\\ssrc\\s*=\\s*)(["'])([^"'#]*)\\2/gi, function(m, pre, q, val) {
       if (!val || /^([a-z][a-z0-9+.-]*:|\\/\\/|#)/i.test(val)) return m;
       const r = resolveUrl(val);
-      return typeof r === 'string' && r !== val ? pre + q + r + q : m;
+      if (typeof r !== 'string' || r === val) return m;
+      // Escapa & e o próprio delimitador: um ' no caminho quebrava o atributo no innerHTML
+      const safe = r.replace(/&/g, '&amp;').split(q).join(q === "'" ? '&#39;' : '&quot;');
+      return pre + q + safe + q;
     });
   }
   const innerHtmlDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');

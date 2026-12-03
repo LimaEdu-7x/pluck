@@ -96,6 +96,7 @@ export class CdpNetworkRecorder {
   private onEventListener?: (source: chrome.debugger.Debuggee, method: string, params?: any) => void;
   private onDetachListener?: (source: chrome.debugger.Debuggee, reason: string) => void;
   private detachError: DebuggerDetachedError | null = null;
+  private initScriptId: string | null = null;
   private frozen = false;
   private documentStatuses = new Map<string, number>();
   private detachCallbacks = new Set<(err: DebuggerDetachedError) => void>();
@@ -188,7 +189,8 @@ export class CdpNetworkRecorder {
   /** Instala um script antes de qualquer script da página, valendo para o próximo carregamento (CDP). */
   public async addInitScript(source: string): Promise<void> {
     this.throwIfDetached();
-    await this.send('Page.addScriptToEvaluateOnNewDocument', { source });
+    const res: any = await this.send('Page.addScriptToEvaluateOnNewDocument', { source });
+    this.initScriptId = typeof res?.identifier === 'string' ? res.identifier : null;
   }
 
   public async evaluate(expression: string): Promise<any> {
@@ -363,6 +365,12 @@ export class CdpNetworkRecorder {
     this.detachCallbacks.clear();
 
     if (this.attached && typeof chrome !== 'undefined' && chrome.debugger) {
+      // Remove o hook antes do detach: ele não pode sobreviver à sessão de depuração na aba do usuário
+      if (this.initScriptId && !this.detachError) {
+        const identifier = this.initScriptId;
+        this.initScriptId = null;
+        await this.send('Page.removeScriptToEvaluateOnNewDocument', { identifier }).catch(() => {});
+      }
       try {
         await chrome.debugger.detach({ tabId: this.tabId });
       } catch {}

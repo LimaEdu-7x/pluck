@@ -895,7 +895,7 @@ export function findUnresolvedRefs(files: Record<string, Uint8Array>, pageUrl: s
         // Absoluta e do mesmo site (URL sem arquivo mantida): conta; de outro domínio não é do pacote
         try { if (new URL(ref).origin !== origin) continue; } catch { continue; }
         zipRef = mapUrlToZipPath(ref, pageUrl);
-        shown = ref;
+        shown = sanitizeUrlForStorage(ref, pageUrl);
       } else {
         const joined = ref.startsWith('/') ? ref.slice(1) : (dir ? `${dir}/${ref}` : ref);
         zipRef = joined.split(/[?#]/)[0].split('/').reduce<string[]>((acc, p) => {
@@ -935,7 +935,7 @@ export function collectMissing(
   for (const url of findUnresolvedRefs(files, pageUrl)) {
     if (seen.has(url)) continue;
     seen.add(url);
-    out.push({ url, reason: 'referenciado-sem-tentativa-registrada' });
+    out.push({ url: sanitizeUrlForStorage(url, pageUrl), reason: 'referenciado-sem-tentativa-registrada' });
   }
   return out.slice(0, 300);
 }
