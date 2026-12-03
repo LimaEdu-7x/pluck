@@ -7,9 +7,9 @@
   <link rel="stylesheet" href="./src/ui/style.css">
 </head>
 <body>
-  <div class="side-panel-app" id="sidePanelRoot" role="region" aria-label="Pluck Painel Lateral">
+  <div class="side-panel-app" id="sidePanelRoot" role="region" aria-label="Pluck Painel Lateral" data-i18n-aria="panelAria">
     
-    <!-- TOP HEADER v12: Ícone + Nome Pluck + versão esmaecida + Chip com bolinha centralizada -->
+    <!-- TOP HEADER v12: Ícone + Nome Pluck + versão completa X.Y.Z + GitHub + Engrenagem + Chip -->
     <header class="panel-header" id="panelHeader">
       <div class="header-left">
         <div class="brand">
@@ -18,22 +18,46 @@
             <path fill="#FF6B3D" d="M170 30H214A12 12 0 0 1 226 42V86A12 12 0 0 1 206 94L162 50A12 12 0 0 1 170 30Z"/>
           </svg>
           <span class="brand-name">Pluck</span>
-          <span class="brand-ver" id="brandTag">v0.7.1</span>
+          <span class="brand-ver" id="brandTag">v0.9.0</span>
         </div>
 
-        <a href="https://github.com/LimaEdu-7x/pluck" target="_blank" rel="noopener noreferrer" class="btn-github" id="btnGitHub" aria-label="Abrir o repositorio no GitHub" title="Abrir o repositório no GitHub">
+        <a href="https://github.com/LimaEdu-7x/pluck" target="_blank" rel="noopener noreferrer" class="btn-github" id="btnGitHub" aria-label="Abrir o repositório no GitHub" title="Abrir o repositório no GitHub" data-i18n-aria="githubAria" data-i18n-title="githubAria">
           <svg class="octicon-github" width="18" height="18" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true">
             <path d="M12 1C5.923 1 1 5.923 1 12c0 4.867 3.149 8.984 7.525 10.445.55.105.75-.24.75-.535 0-.265-.01-1.14-.015-2.065-3.065.665-3.71-1.305-3.71-1.305-.5-1.275-1.22-1.615-1.22-1.615-1-.685.075-.67.075-.67 1.105.08 1.685 1.135 1.685 1.135.985 1.685 2.58 1.2 3.21.915.1-.715.385-1.2.7-1.48-2.445-.28-5.015-1.225-5.015-5.45 0-1.205.43-2.185 1.135-2.955-.115-.28-.49-1.4.11-2.92 0 0 .925-.295 3.03 1.13.88-.245 1.82-.37 2.755-.375.935.005 1.875.13 2.755.375 2.105-1.425 3.03-1.13 3.03-1.13.6 1.52.225 2.64.11 2.92.705.77 1.135 1.75 1.135 2.955 0 4.235-2.575 5.165-5.03 5.44.395.34.745 1.01.745 2.04 0 1.475-.015 2.66-.015 3.02 0 .295.2.645.755.535C19.855 20.98 23 16.864 23 12c0-6.077-4.922-11-11-11Z" />
           </svg>
         </a>
+
+        <div class="settings-wrap">
+          <button type="button" class="btn-settings" id="btnSettings" aria-label="Configurações de idioma" title="Configurações de idioma" aria-expanded="false" aria-controls="settingsPopover" data-i18n-aria="settingsAria" data-i18n-title="settingsAria">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z" />
+              <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
+            </svg>
+          </button>
+          <div class="settings-popover" id="settingsPopover" role="menu" aria-label="Idioma" data-i18n-aria="settingsTitle" hidden>
+            <div class="settings-popover-title" data-i18n="settingsTitle">IDIOMA</div>
+            <button type="button" class="settings-lang-opt" data-lang="auto" role="menuitemradio" aria-checked="true">
+              <span data-i18n="langAuto">Automático</span>
+              <span class="settings-lang-check" aria-hidden="true">✓</span>
+            </button>
+            <button type="button" class="settings-lang-opt" data-lang="pt" role="menuitemradio" aria-checked="false">
+              <span data-i18n="langPt">Português</span>
+              <span class="settings-lang-check" aria-hidden="true">✓</span>
+            </button>
+            <button type="button" class="settings-lang-opt" data-lang="en" role="menuitemradio" aria-checked="false">
+              <span data-i18n="langEn">English</span>
+              <span class="settings-lang-check" aria-hidden="true">✓</span>
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div class="site-chip" id="headerDomainPill" role="status" tabindex="0" aria-label="Status da aba ativa">
+      <div class="site-chip" id="headerDomainPill" role="status" tabindex="0" aria-label="Status da aba ativa" data-i18n-aria="chipAria">
         <div class="pulse-wrapper">
           <div id="domainRing" class="ring-pulse-green"></div>
           <div id="domainDot" class="dot-core-green"></div>
         </div>
-        <span id="domainText" class="site-domain">Sem página</span>
+        <span id="domainText" class="site-domain" data-i18n="noPage">Sem página</span>
       </div>
 
       <!-- Elementos de compatibilidade preservados e ocultos para testes de segurança -->
@@ -53,36 +77,46 @@
       <section class="view-state active" id="view-inicio" aria-label="Configuração de Captura">
         <!-- Hero Title & Subtitle (SPEC-v12 aprovada) -->
         <div class="origin-hero-block">
-          <h1 class="origin-hero-title" id="originTitle">Como deseja arquivar?</h1>
-          <p class="origin-hero-sub" id="originHeroSub">Escolha o modo de captura para salvar esta página.</p>
+          <h1 class="origin-hero-title" id="originTitle" data-i18n="heroTitle">Como deseja arquivar?</h1>
+          <p class="origin-hero-sub" id="originHeroSub" data-i18n="heroSub">Escolha o modo de captura para salvar esta página.</p>
           <span class="origin-url" id="originUrl" style="display: none;">—</span>
         </div>
 
         <!-- 4 Modos de Captura da SPEC-v12 -->
-        <div class="mode-options-group" role="radiogroup" aria-label="Modo de extração v12">
+        <div class="mode-options-group" role="radiogroup" aria-label="Modo de extração" data-i18n-aria="modeGroupAria">
           <!-- 1. Esta página (cópia fiel) -->
-          <div class="card interactive mode-card selected" id="mode-zip" role="radio" aria-checked="true" tabindex="0">
-            <div class="mode-header">
-              <div class="mode-left">
-                <span class="mode-radio"></span>
-                <span class="mode-title">Esta página (cópia fiel)</span>
+          <div class="mode-card-wrapper">
+            <div class="card interactive mode-card selected" id="mode-zip" role="radio" aria-checked="true" tabindex="0">
+              <div class="mode-header">
+                <div class="mode-left">
+                  <span class="mode-radio"></span>
+                  <span class="mode-title" data-i18n="modeZipTitle">Esta página (cópia fiel)</span>
+                </div>
+                <span class="mode-badge recommended" data-i18n="modeZipBadge">PADRÃO</span>
               </div>
-              <span class="mode-badge recommended">PADRÃO</span>
+              <p class="mode-desc" data-i18n="modeZipDesc">Salva tudo: animações, estilos e fontes prontas para abrir sem internet.</p>
+              <div class="mode-note" data-i18n="modeZipNote">Lê a página viva pelo Chrome DevTools Protocol; nada sai do navegador.</div>
             </div>
-            <p class="mode-desc">Salva tudo: animações, estilos e fontes prontas para abrir sem internet.</p>
-            <div class="mode-note">Lê a página viva pelo Chrome DevTools Protocol; nada sai do navegador.</div>
+            <div class="mode-card-actions">
+              <button type="button" class="mode-help-btn" id="btnHelpZip" data-help-mode="zip" aria-label="O que Esta página captura?" data-i18n-aria="helpBtnZipAria">?</button>
+            </div>
           </div>
 
           <!-- 2. Só HTML -->
-          <div class="card interactive mode-card" id="mode-html" role="radio" aria-checked="false" tabindex="-1">
-            <div class="mode-header">
-              <div class="mode-left">
-                <span class="mode-radio"></span>
-                <span class="mode-title">Só HTML</span>
+          <div class="mode-card-wrapper">
+            <div class="card interactive mode-card" id="mode-html" role="radio" aria-checked="false" tabindex="-1">
+              <div class="mode-header">
+                <div class="mode-left">
+                  <span class="mode-radio"></span>
+                  <span class="mode-title" data-i18n="modeHtmlTitle">Só HTML</span>
+                </div>
+                <span class="mode-badge" data-i18n="modeHtmlBadge">ARQUIVO ÚNICO</span>
               </div>
-              <span class="mode-badge">ARQUIVO ÚNICO</span>
+              <p class="mode-desc" data-i18n="modeHtmlDesc">Um arquivo .html leve. Imagens e vídeos continuam no site, então precisa de internet.</p>
             </div>
-            <p class="mode-desc">Um arquivo .html leve. Imagens e vídeos continuam no site, então precisa de internet.</p>
+            <div class="mode-card-actions">
+              <button type="button" class="mode-help-btn" id="btnHelpHtml" data-help-mode="html" aria-label="O que Só HTML captura?" data-i18n-aria="helpBtnHtmlAria">?</button>
+            </div>
           </div>
 
           <!-- 3. Site inteiro -->
@@ -91,12 +125,15 @@
               <div class="mode-header">
                 <div class="mode-left">
                   <span class="mode-radio"></span>
-                  <span class="mode-title">Site inteiro</span>
+                  <span class="mode-title" data-i18n="modeSiteTitle">Site inteiro</span>
                 </div>
               </div>
-              <p class="mode-desc">Segue links internos do site (padrão: até 20 páginas em 2 níveis).</p>
+              <p class="mode-desc" data-i18n="modeSiteDesc">Segue links internos do site (padrão: até 20 páginas em 2 níveis).</p>
             </div>
-            <button type="button" class="mode-badge action-badge" id="btnConfigSite" aria-label="Opções do site inteiro">OPÇÕES →</button>
+            <div class="mode-card-actions">
+              <button type="button" class="mode-badge action-badge" id="btnConfigSite" aria-label="Opções do site inteiro" data-i18n="btnConfigSite" data-i18n-aria="btnConfigSiteAria">OPÇÕES →</button>
+              <button type="button" class="mode-help-btn" id="btnHelpSite" data-help-mode="site" aria-label="O que Site inteiro captura?" data-i18n-aria="helpBtnSiteAria">?</button>
+            </div>
           </div>
 
           <!-- 4. Somente mídias -->
@@ -105,31 +142,34 @@
               <div class="mode-header">
                 <div class="mode-left">
                   <span class="mode-radio"></span>
-                  <span class="mode-title">Somente mídias</span>
+                  <span class="mode-title" data-i18n="modeImagesTitle">Somente mídias</span>
                 </div>
               </div>
-              <p class="mode-desc">Imagens, vídeos, áudios e vetores SVG em pastas separadas.</p>
+              <p class="mode-desc" data-i18n="modeImagesDesc">Imagens, vídeos, áudios e vetores SVG em pastas separadas.</p>
             </div>
-            <button type="button" class="mode-badge action-badge" id="btnConfigMidias" aria-label="Filtros de mídias">FILTROS →</button>
+            <div class="mode-card-actions">
+              <button type="button" class="mode-badge action-badge" id="btnConfigMidias" aria-label="Filtros de mídias" data-i18n="btnConfigMidias" data-i18n-aria="btnConfigMidiasAria">FILTROS →</button>
+              <button type="button" class="mode-help-btn" id="btnHelpImages" data-help-mode="images" aria-label="O que Somente mídias captura?" data-i18n-aria="helpBtnImagesAria">?</button>
+            </div>
           </div>
 
-          <div id="webglNotice" class="webgl-notice" role="status" style="display: none;">
+          <div id="webglNotice" class="webgl-notice" role="status" style="display: none;" data-i18n="webglNotice">
             Esta página usa WebGL/3D: o HTML único fica estático/incompleto; use Esta página (cópia fiel)
           </div>
         </div>
 
         <!-- 2 Formas de Captura (SPEC-v12: Automático x Gravação manual com rádio exclusivo) -->
-        <div class="capture-mode-container" role="radiogroup" aria-label="Forma de captura">
-          <h2 class="section-label">FORMA DE CAPTURA</h2>
+        <div class="capture-mode-container" role="radiogroup" aria-label="Forma de captura" data-i18n-aria="captureMethodLabel">
+          <h2 class="section-label" data-i18n="captureMethodLabel">FORMA DE CAPTURA</h2>
           
           <div class="capture-option-row selected" id="optAutoRow" tabindex="0" role="radio" aria-checked="true">
             <div class="radio-circle active" id="autoRadioCircle"><div class="radio-dot"></div></div>
             <div class="option-content">
               <div class="option-header">
-                <span class="act-title">Automático</span>
-                <span class="badge badge-subtle">RECOMENDADO</span>
+                <span class="act-title" data-i18n="captureAutoTitle">Automático</span>
+                <span class="badge badge-subtle" data-i18n="captureAutoBadge">RECOMENDADO</span>
               </div>
-              <p class="desc-text">Recarrega e rola a página sozinho para carregar todo o conteúdo.</p>
+              <p class="desc-text" data-i18n="captureAutoDesc">Recarrega e rola a página sozinho para carregar todo o conteúdo.</p>
             </div>
             <span class="switch-track" id="autoSwitch" style="display: none;" role="switch" aria-checked="true"><span class="switch-knob"></span></span>
           </div>
@@ -140,13 +180,40 @@
             <div class="radio-circle" id="recRadioCircle"></div>
             <div class="option-content">
               <div class="option-header">
-                <span class="act-title">Gravação manual</span>
-                <span class="badge badge-subtle">INTERATIVO</span>
+                <span class="act-title" data-i18n="captureRecTitle">Gravação manual</span>
+                <span class="badge badge-subtle" data-i18n="captureRecBadge">INTERATIVO</span>
               </div>
-              <p class="desc-text">Você clica e rola na página; o Pluck salva tudo o que aparecer até você parar.</p>
+              <p class="desc-text" data-i18n="captureRecDesc">Você clica e rola na página; o Pluck salva tudo o que aparecer até você parar.</p>
             </div>
             <span class="switch-track off" id="recordClicksSwitch" style="display: none;" role="switch" aria-checked="false"><span class="switch-knob"></span></span>
           </div>
+        </div>
+      </section>
+
+      <!-- 1b. TELA AJUDA DO MODO (?) -->
+      <section class="view-state" id="view-ajuda" aria-label="Detalhes do modo">
+        <div class="state-head">
+          <div class="badge badge-subtle" id="helpViewBadge">PADRÃO</div>
+          <h1 class="title-display" id="helpViewTitle">Esta página (cópia fiel)</h1>
+        </div>
+
+        <div class="card options-card help-section-card">
+          <h2 class="options-group-title" data-i18n="helpSecCaptures">CAPTURA</h2>
+          <ul class="help-list" id="helpCapturesList"></ul>
+        </div>
+
+        <div class="card options-card help-section-card">
+          <h2 class="options-group-title" data-i18n="helpSecNotCaptures">NÃO CAPTURA</h2>
+          <ul class="help-list" id="helpNotCapturesList"></ul>
+        </div>
+
+        <div class="card options-card help-section-card">
+          <h2 class="options-group-title" data-i18n="helpSecLimits">LIMITES GERAIS</h2>
+          <ul class="help-list" id="helpLimitsList"></ul>
+        </div>
+
+        <div class="options-footer-action">
+          <button type="button" class="btn-secondary" id="btnBackFromHelp" data-i18n="helpBtnBack">Voltar</button>
         </div>
       </section>
 
@@ -161,28 +228,28 @@
         <!-- 2.1 Subview Opções de Site Inteiro -->
         <div class="options-subview active" id="subview-opcoes-site">
           <div class="card options-card">
-            <h2 class="options-group-title">QUANTIDADE MÁXIMA DE PÁGINAS</h2>
+            <h2 class="options-group-title" data-i18n="optMaxPages">QUANTIDADE MÁXIMA DE PÁGINAS</h2>
             <div class="chips-selector" id="sitePagesChips" role="radiogroup" aria-label="Quantidade máxima de páginas">
-              <button type="button" class="chip-option" data-val="10" role="radio" aria-checked="false">10 pág</button>
-              <button type="button" class="chip-option active" data-val="20" role="radio" aria-checked="true">20 pág</button>
-              <button type="button" class="chip-option" data-val="50" role="radio" aria-checked="false">50 pág</button>
-              <button type="button" class="chip-option" data-val="999" role="radio" aria-checked="false">Sem limite</button>
+              <button type="button" class="chip-option" data-val="10" role="radio" aria-checked="false">10 <span data-i18n="pagesSuffix">pág</span></button>
+              <button type="button" class="chip-option active" data-val="20" role="radio" aria-checked="true">20 <span data-i18n="pagesSuffix">pág</span></button>
+              <button type="button" class="chip-option" data-val="50" role="radio" aria-checked="false">50 <span data-i18n="pagesSuffix">pág</span></button>
+              <button type="button" class="chip-option" data-val="999" role="radio" aria-checked="false" data-i18n="unlimited">Sem limite</button>
             </div>
           </div>
 
           <div class="card options-card">
-            <h2 class="options-group-title">PROFUNDIDADE DE LINKS</h2>
+            <h2 class="options-group-title" data-i18n="optDepth">PROFUNDIDADE DE LINKS</h2>
             <div class="chips-selector" id="siteDepthChips" role="radiogroup" aria-label="Profundidade de links">
-              <button type="button" class="chip-option" data-val="1" role="radio" aria-checked="false">1 nível</button>
-              <button type="button" class="chip-option active" data-val="2" role="radio" aria-checked="true">2 níveis</button>
-              <button type="button" class="chip-option" data-val="999" role="radio" aria-checked="false">Sem limite</button>
+              <button type="button" class="chip-option" data-val="1" role="radio" aria-checked="false" data-i18n="level1">1 nível</button>
+              <button type="button" class="chip-option active" data-val="2" role="radio" aria-checked="true" data-i18n="levelsN">2 níveis</button>
+              <button type="button" class="chip-option" data-val="999" role="radio" aria-checked="false" data-i18n="unlimited">Sem limite</button>
             </div>
           </div>
 
           <div class="card options-card toggle-card">
             <div class="toggle-texts">
-              <span class="act-title">Incluir subdomínios</span>
-              <span class="desc-text">Segue também endereços como blog.site.com</span>
+              <span class="act-title" data-i18n="optSubdomains">Incluir subdomínios</span>
+              <span class="desc-text" data-i18n="optSubdomainsDesc">Segue também endereços como blog.site.com</span>
             </div>
             <div class="switch-track off" id="siteSubdomainsSwitch" role="switch" aria-checked="false" tabindex="0">
               <span class="switch-knob"></span>
@@ -193,14 +260,14 @@
         <!-- 2.2 Subview Opções de Mídias -->
         <div class="options-subview" id="subview-opcoes-midias" style="display: none;">
           <div class="card options-card">
-            <h2 class="options-group-title">TIPOS DE MÍDIA A EXTRAIR</h2>
+            <h2 class="options-group-title" data-i18n="optMediaTypes">TIPOS DE MÍDIA A EXTRAIR</h2>
             <div class="media-filters-list">
               <label class="media-card active" id="mediaCardImg">
                 <input type="checkbox" id="mediaCheckImg" checked class="sr-only">
                 <div class="media-info">
-                  <div class="custom-check checked" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5l10-10"/></svg></div>
+                  <div class="custom-check t-check checked" aria-checked="true" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 10.1668 10.1668" fill="none"><path d="M1 5.52L3.92 9.17L9.17 1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
                   <div>
-                    <div class="act-title">Imagens</div>
+                    <div class="act-title" data-i18n="mediaImgTitle">Imagens</div>
                     <div class="media-sub">PNG, JPG, WebP, GIF, AVIF</div>
                   </div>
                 </div>
@@ -210,10 +277,10 @@
               <label class="media-card active" id="mediaCardSvg">
                 <input type="checkbox" id="mediaCheckSvg" checked class="sr-only">
                 <div class="media-info">
-                  <div class="custom-check checked" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5l10-10"/></svg></div>
+                  <div class="custom-check t-check checked" aria-checked="true" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 10.1668 10.1668" fill="none"><path d="M1 5.52L3.92 9.17L9.17 1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
                   <div>
-                    <div class="act-title">Vetores SVG</div>
-                    <div class="media-sub">Ícones e ilustrações</div>
+                    <div class="act-title" data-i18n="mediaSvgTitle">Vetores SVG</div>
+                    <div class="media-sub" data-i18n="mediaSvgSub">Ícones e ilustrações</div>
                   </div>
                 </div>
                 <span class="folder-tag">/VETORES</span>
@@ -222,10 +289,10 @@
               <label class="media-card active" id="mediaCardVid">
                 <input type="checkbox" id="mediaCheckVid" checked class="sr-only">
                 <div class="media-info">
-                  <div class="custom-check checked" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5l10-10"/></svg></div>
+                  <div class="custom-check t-check checked" aria-checked="true" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 10.1668 10.1668" fill="none"><path d="M1 5.52L3.92 9.17L9.17 1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
                   <div>
-                    <div class="act-title">Vídeos</div>
-                    <div class="media-sub">MP4, WebM (sem DRM)</div>
+                    <div class="act-title" data-i18n="mediaVidTitle">Vídeos</div>
+                    <div class="media-sub" data-i18n="mediaVidSub">MP4, WebM (sem DRM)</div>
                   </div>
                 </div>
                 <span class="folder-tag">/VIDEOS</span>
@@ -234,9 +301,9 @@
               <label class="media-card active" id="mediaCardAud">
                 <input type="checkbox" id="mediaCheckAud" checked class="sr-only">
                 <div class="media-info">
-                  <div class="custom-check checked" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5l10-10"/></svg></div>
+                  <div class="custom-check t-check checked" aria-checked="true" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 10.1668 10.1668" fill="none"><path d="M1 5.52L3.92 9.17L9.17 1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
                   <div>
-                    <div class="act-title">Áudios</div>
+                    <div class="act-title" data-i18n="mediaAudTitle">Áudios</div>
                     <div class="media-sub">MP3, WAV, OGG, M4A</div>
                   </div>
                 </div>
@@ -246,22 +313,22 @@
           </div>
 
           <div class="card options-card">
-            <h2 class="options-group-title">QUANTIDADE MÁXIMA</h2>
+            <h2 class="options-group-title" data-i18n="optMediaMaxCount">QUANTIDADE MÁXIMA</h2>
             <div class="chips-selector" id="mediaCountChips" role="radiogroup" aria-label="Quantidade máxima de mídias">
               <button type="button" class="chip-option" data-val="50" role="radio" aria-checked="false" tabindex="-1">50</button>
               <button type="button" class="chip-option" data-val="100" role="radio" aria-checked="false" tabindex="-1">100</button>
               <button type="button" class="chip-option active" data-val="200" role="radio" aria-checked="true" tabindex="0">200</button>
-              <button type="button" class="chip-option" data-val="999" role="radio" aria-checked="false" tabindex="-1">Sem limite</button>
+              <button type="button" class="chip-option" data-val="999" role="radio" aria-checked="false" tabindex="-1" data-i18n="unlimited">Sem limite</button>
             </div>
           </div>
 
           <div class="card options-card">
-            <h2 class="options-group-title">TAMANHO MÁXIMO POR ARQUIVO</h2>
+            <h2 class="options-group-title" data-i18n="optMediaMaxSize">TAMANHO MÁXIMO POR ARQUIVO</h2>
             <div class="chips-selector" id="mediaSizeChips" role="radiogroup" aria-label="Tamanho máximo por arquivo">
               <button type="button" class="chip-option" data-val="10" role="radio" aria-checked="false" tabindex="-1">10 MB</button>
               <button type="button" class="chip-option" data-val="25" role="radio" aria-checked="false" tabindex="-1">25 MB</button>
               <button type="button" class="chip-option active" data-val="50" role="radio" aria-checked="true" tabindex="0">50 MB</button>
-              <button type="button" class="chip-option" data-val="999" role="radio" aria-checked="false" tabindex="-1">Sem limite</button>
+              <button type="button" class="chip-option" data-val="999" role="radio" aria-checked="false" tabindex="-1" data-i18n="unlimited">Sem limite</button>
             </div>
           </div>
         </div>
@@ -309,7 +376,7 @@
         </div>
 
         <div class="options-footer-action">
-          <button type="button" class="btn-primary" id="btnSaveOptions">Salvar e voltar</button>
+          <button type="button" class="btn-primary" id="btnSaveOptions" data-i18n="btnSaveOptions">Salvar e voltar</button>
         </div>
       </section>
 
@@ -317,7 +384,7 @@
       <section class="view-state" id="view-baixando" aria-label="Progresso da Captura">
         <div class="progress-hero">
           <h1 class="progress-pct-huge" id="downPct">0%</h1>
-          <span class="progress-status-sub" id="downFile">Iniciando captura…</span>
+          <span class="progress-status-sub" id="downFile" data-i18n="downStarting">Iniciando captura…</span>
         </div>
         <div id="downMilestoneAnnounce" class="sr-only" aria-live="polite"></div>
 
@@ -327,19 +394,19 @@
 
         <div class="card metrics-card-v12">
           <div class="metrics-row-v12" style="display: none;">
-            <span class="m-lbl">Páginas:</span>
+            <span class="m-lbl" data-i18n="lblPages">Páginas:</span>
             <span class="m-val" id="cntPages"></span>
           </div>
           <div class="metrics-row-v12" style="display: none;">
-            <span class="m-lbl">Recursos:</span>
+            <span class="m-lbl" data-i18n="lblResources">Recursos:</span>
             <span class="m-val" id="cntRes"></span>
           </div>
           <div class="metrics-row-v12" style="display: none;">
-            <span class="m-lbl">Volume transferido:</span>
+            <span class="m-lbl" data-i18n="lblVolume">Volume transferido:</span>
             <span class="m-val" id="cntMb"></span>
           </div>
           <div class="metrics-row-v12">
-            <span class="m-lbl">Tempo decorrido:</span>
+            <span class="m-lbl" data-i18n="lblElapsed">Tempo decorrido:</span>
             <span class="m-val" id="cntTime">00:00</span>
           </div>
         </div>
@@ -349,7 +416,7 @@
       <section class="view-state" id="view-rolando" aria-label="Rolagem automática da página">
         <div class="progress-hero">
           <h1 class="progress-pct-huge" id="scrollPct">0%</h1>
-          <span class="progress-status-sub" id="scrollStepNote">Rolando a página para carregar o conteúdo…</span>
+          <span class="progress-status-sub" id="scrollStepNote" data-i18n="scrollNote">Rolando a página para carregar o conteúdo…</span>
         </div>
 
         <div class="progress-bar-wrap">
@@ -358,15 +425,15 @@
 
         <div class="card metrics-card-v12">
           <div class="metrics-row-v12">
-            <span class="m-lbl">Posição vertical:</span>
+            <span class="m-lbl" data-i18n="lblScrollPos">Posição vertical:</span>
             <span class="m-val" id="scrollVerticalPos">0 px</span>
           </div>
           <div class="metrics-row-v12">
-            <span class="m-lbl">Imagens ativadas:</span>
+            <span class="m-lbl" data-i18n="lblScrollImgs">Imagens ativadas:</span>
             <span class="m-val" id="scrollImagesCount">0 imagens</span>
           </div>
           <div class="metrics-row-v12">
-            <span class="m-lbl">Passos de rolagem:</span>
+            <span class="m-lbl" data-i18n="lblScrollSteps">Passos de rolagem:</span>
             <span class="m-val" id="scrollStepsCount">0 passos</span>
           </div>
         </div>
@@ -375,16 +442,16 @@
       <!-- 3c. ANALISANDO VIEW (Compatível com v12) -->
       <section class="view-state" id="view-analisando" aria-label="Análise e mapeamento">
         <div class="progress-hero">
-          <h1 class="progress-pct-huge is-word">Varrendo</h1>
-          <span class="progress-status-sub" id="analisandoSummary">Mapeando páginas e recursos…</span>
+          <h1 class="progress-pct-huge is-word" data-i18n="analisandoTitle">Varrendo</h1>
+          <span class="progress-status-sub" id="analisandoSummary" data-i18n="analisandoSub">Mapeando páginas e recursos…</span>
         </div>
         <div class="card metrics-card-v12">
           <div class="metrics-row-v12" style="display: none;">
-            <span class="m-lbl">Páginas descobertas:</span>
+            <span class="m-lbl" data-i18n="lblDiscoveredPages">Páginas descobertas:</span>
             <span class="m-val" id="analisandoPagesCount"></span>
           </div>
           <div class="metrics-row-v12" style="display: none;">
-            <span class="m-lbl">Recursos encontrados:</span>
+            <span class="m-lbl" data-i18n="lblFoundRes">Recursos encontrados:</span>
             <span class="m-val" id="analisandoResCount"></span>
           </div>
         </div>
@@ -449,22 +516,22 @@
         <div class="state-head">
           <div class="state-eyebrow is-ready">
             <svg class="tabler-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5l10-10"/></svg>
-            <span id="prontoZipSuper">ARQUIVAMENTO CONCLUÍDO</span>
+            <span id="prontoZipSuper" data-i18n="prontoSuper">ARQUIVAMENTO CONCLUÍDO</span>
           </div>
-          <h1 class="title-display" id="prontoZipTitle">Página arquivada!</h1>
-          <p class="desc-text" id="prontoZipDesc">O arquivo ZIP foi gerado e está pronto para uso offline.</p>
+          <h1 class="title-display" id="prontoZipTitle" data-i18n="prontoTitle">Página arquivada!</h1>
+          <p class="desc-text" id="prontoZipDesc" data-i18n="prontoZipDesc">O arquivo ZIP foi gerado e está pronto para uso offline.</p>
         </div>
 
         <!-- CARTÃO DO ARQUIVO GERADO -->
         <div class="panel-card is-result">
           <div class="card-head">
             <span class="act-title" id="prontoZipFilename">site.zip</span>
-            <span class="badge badge-subtle" id="prontoZipBadge">CÓPIA FIEL</span>
+            <span class="badge badge-subtle" id="prontoZipBadge" data-i18n="prontoZipBadge">CÓPIA FIEL</span>
           </div>
           <div class="ficha-stamp" id="prontoZipStamp"></div>
-          <div class="card-text" id="prontoZipExpl">Abre com dois cliques em qualquer navegador sem precisar de internet ou programas especiais.</div>
+          <div class="card-text" id="prontoZipExpl" data-i18n="prontoZipExpl">Abre com dois cliques em qualquer navegador sem precisar de internet ou programas especiais.</div>
           <div class="panel-inset">
-            <div><strong>Disponível nesta janela:</strong> O arquivo fica guardado enquanto o painel estiver aberto.</div>
+            <div><strong data-i18n="prontoAvailStrong">Disponível nesta janela:</strong><span data-i18n="prontoAvailBody"> O arquivo fica guardado enquanto o painel estiver aberto.</span></div>
             <div class="section-label" id="prontoZipMeta" style="display: none;"></div>
           </div>
           <div id="prontoZipWarning" class="pronto-warning panel-inset is-danger" style="display: none;"></div>
@@ -476,21 +543,21 @@
         <div class="state-head">
           <div class="state-eyebrow is-ready">
             <svg class="tabler-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5l10-10"/></svg>
-            <span id="prontoHtmlSuper">ARQUIVAMENTO CONCLUÍDO</span>
+            <span id="prontoHtmlSuper" data-i18n="prontoSuper">ARQUIVAMENTO CONCLUÍDO</span>
           </div>
-          <h1 class="title-display" id="prontoHtmlTitle">Página arquivada!</h1>
-          <p class="desc-text" id="prontoHtmlDesc">O arquivo HTML foi gerado e já pode ser aberto.</p>
+          <h1 class="title-display" id="prontoHtmlTitle" data-i18n="prontoTitle">Página arquivada!</h1>
+          <p class="desc-text" id="prontoHtmlDesc" data-i18n="prontoHtmlDesc">O arquivo HTML foi gerado e já pode ser aberto.</p>
         </div>
 
         <div class="panel-card is-result">
           <div class="card-head">
             <span class="act-title" id="prontoHtmlFilename">pagina.html</span>
-            <span class="badge badge-subtle" id="prontoHtmlBadge">ARQUIVO ÚNICO</span>
+            <span class="badge badge-subtle" id="prontoHtmlBadge" data-i18n="prontoHtmlBadge">ARQUIVO ÚNICO</span>
           </div>
           <div class="ficha-stamp" id="prontoHtmlStamp"></div>
-          <div class="card-text" id="prontoHtmlExpl">Abre com dois cliques em qualquer navegador. As imagens são carregadas do site original, então precisa de internet.</div>
+          <div class="card-text" id="prontoHtmlExpl" data-i18n="prontoHtmlExpl">Abre com dois cliques em qualquer navegador. As imagens são carregadas do site original, então precisa de internet.</div>
           <div class="panel-inset">
-            <strong>Disponível nesta janela:</strong> O arquivo fica guardado enquanto o painel estiver aberto.
+            <strong data-i18n="prontoAvailStrong">Disponível nesta janela:</strong><span data-i18n="prontoAvailBody"> O arquivo fica guardado enquanto o painel estiver aberto.</span>
           </div>
           <span id="prontoHtmlMeta" style="display: none;"></span>
           <div id="prontoHtmlWarning" class="pronto-warning panel-inset is-danger" style="display: none;"></div>
@@ -500,27 +567,27 @@
       <!-- 6. ERRO VIEW -->
       <section class="view-state" id="view-erro" aria-label="Página incompatível">
         <div class="state-header">
-          <h1 class="origin-hero-title is-danger" id="erroTitle">Esta página não pode ser arquivada</h1>
-          <span class="desc-text" id="erroSub">O navegador não deixa extensões lerem páginas internas, como configurações e lojas de extensões.</span>
+          <h1 class="origin-hero-title is-danger" id="erroTitle" data-i18n="erroTitle">Esta página não pode ser arquivada</h1>
+          <span class="desc-text" id="erroSub" data-i18n="erroSub">O navegador não deixa extensões lerem páginas internas, como configurações e lojas de extensões.</span>
         </div>
         <div class="panel-card is-danger">
-          <p class="card-text" id="erroProtocol">Abra um site comum nesta aba (http, https ou um arquivo local) para arquivar.</p>
+          <p class="card-text" id="erroProtocol" data-i18n="erroProtocol">Abra um site comum nesta aba (http, https ou um arquivo local) para arquivar.</p>
         </div>
       </section>
 
       <!-- 7. SEM ACESSO VIEW -->
       <section class="view-state" id="view-sem-acesso" aria-label="Sem acesso à aba">
         <div class="state-header">
-          <h1 class="origin-hero-title is-warn">Endereço da aba oculto</h1>
-          <span class="desc-text" id="semAcessoDetail">O navegador não informou o endereço desta aba ao Pluck.</span>
+          <h1 class="origin-hero-title is-warn" data-i18n="semAcessoTitle">Endereço da aba oculto</h1>
+          <span class="desc-text" id="semAcessoDetail" data-i18n="semAcessoDetail">O navegador não informou o endereço desta aba ao Pluck.</span>
         </div>
       </section>
 
       <!-- 8. PERMISSÃO VIEW -->
       <section class="view-state" id="view-permissao" aria-label="Permissão necessária">
         <div class="state-header">
-          <h1 class="origin-hero-title">Permissão necessária</h1>
-          <span class="desc-text" id="permScopeText">Para o modo Site inteiro</span>
+          <h1 class="origin-hero-title" data-i18n="permTitle">Permissão necessária</h1>
+          <span class="desc-text" id="permScopeText" data-i18n="permScopeDefault">Para o modo Site inteiro</span>
         </div>
         <div class="panel-card">
           <p class="card-text">Para seguir os links internos de <strong id="permDomain">este domínio</strong>, o navegador precisa liberar o acesso do Pluck a ele. Nada sai do seu navegador.</p>
@@ -530,13 +597,14 @@
       <!-- 9. LOGIN VIEW -->
       <section class="view-state" id="view-login" aria-label="Página com login">
         <div class="state-header">
-          <h1 class="origin-hero-title is-warn">Área com login</h1>
-          <span class="desc-text">O Pluck apaga senhas e dados de formulário antes de salvar.</span>
+          <h1 class="origin-hero-title is-warn" data-i18n="loginTitle">Área com login</h1>
+          <span class="desc-text" data-i18n="loginSub">O Pluck apaga senhas e dados de formulário antes de salvar.</span>
         </div>
-        <div class="card consent-card">
-          <input type="checkbox" id="consentCheck" checked>
-          <label for="consentCheck" class="desc-text">Estou ciente e autorizo o salvamento do conteúdo visível.</label>
-        </div>
+        <label class="card consent-card" for="consentCheck" id="consentCard">
+          <input type="checkbox" id="consentCheck" checked class="sr-only">
+          <span class="custom-check t-check checked" id="consentCheckVisual" aria-checked="true" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 10.1668 10.1668" fill="none"><path d="M1 5.52L3.92 9.17L9.17 1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="desc-text" data-i18n="loginConsent">Estou ciente e autorizo o salvamento do conteúdo visível.</span>
+        </label>
       </section>
 
     </main>

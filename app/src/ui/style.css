@@ -1056,20 +1056,48 @@ input[type="checkbox"]:focus-visible {
   gap: 10px;
 }
 
-.custom-check {
+/* Checkboxes Transitions.dev + canto cortado laranja do logo Pluck */
+:root { --check-box:150ms; --check-draw:350ms; --check-delay:0ms; --check-uncheck:150ms; --check-ease:cubic-bezier(0.22,1,0.36,1); }
+
+.custom-check,
+.t-check {
   width: 18px;
   height: 18px;
-  border-radius: 4px;
-  border: 1.5px solid rgba(242, 241, 238, 0.4);
-  display: flex;
+  flex-shrink: 0;
+  border-radius: 3px;
+  background: rgba(242, 241, 238, 0.14);
+  box-shadow: inset 0 0 0 1.5px rgba(242, 241, 238, 0.45);
+  clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 0 100%);
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  color: #0B0B0C;
+  transition: background var(--check-box) var(--check-ease), box-shadow var(--check-box) var(--check-ease);
 }
 
-.custom-check.checked {
-  background: #FFFFFF;
-  border-color: #FFFFFF;
+.t-check svg path {
+  stroke-dasharray: var(--check-len, 15);
+  stroke-dashoffset: var(--check-len, 15);
+  transition: stroke-dashoffset var(--check-uncheck) var(--check-ease);
+}
+
+.custom-check.checked,
+.t-check[aria-checked="true"] {
+  background: #FF6B3D;
+  box-shadow: inset 0 0 0 1.5px #FF6B3D;
   color: #0B0B0C;
+}
+
+.t-check[aria-checked="true"] svg path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--check-draw) var(--check-ease) var(--check-delay);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-check,
+  .t-check svg path {
+    transition: none !important;
+  }
 }
 
 .media-sub {
@@ -1455,11 +1483,178 @@ input[type="checkbox"]:focus-visible {
   position: relative;
 }
 
-.mode-card-wrapper > .action-badge {
+.mode-card-actions {
   position: absolute;
-  top: 12px;
-  right: 14px;
+  top: 11px;
+  right: 12px;
   z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mode-card-wrapper .mode-header {
+  padding-right: 30px;
+}
+
+#mode-site .mode-header,
+#mode-images .mode-header {
+  padding-right: 98px;
+}
+
+.mode-help-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  border: 1px solid rgba(242, 241, 238, 0.25);
+  background: #18191E;
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.mode-help-btn:hover,
+.mode-help-btn:focus-visible {
+  color: #FFFFFF;
+  border-color: #FFFFFF;
+  background: #23252D;
+}
+
+/* Engrenagem de idioma no cabeçalho */
+.settings-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.btn-settings {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.btn-settings:hover,
+.btn-settings:focus-visible,
+.btn-settings[aria-expanded="true"] {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.settings-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 156px;
+  padding: 6px;
+  background: #18191E;
+  border: 1px solid rgba(242, 241, 238, 0.22);
+  border-radius: 8px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-popover[hidden] {
+  display: none;
+}
+
+.settings-popover-title {
+  font-family: var(--font-special);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  padding: 4px 8px 3px;
+}
+
+.settings-lang-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.settings-lang-opt:hover,
+.settings-lang-opt:focus-visible {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.settings-lang-opt[aria-checked="true"] {
+  background: rgba(255, 107, 61, 0.16);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.settings-lang-check {
+  color: #FF6B3D;
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0;
+}
+
+.settings-lang-opt[aria-checked="true"] .settings-lang-check {
+  opacity: 1;
+}
+
+/* Tela de ajuda do modo (?) */
+.help-section-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.help-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.help-list li {
+  position: relative;
+  padding-left: 14px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.help-list li::before {
+  content: '•';
+  position: absolute;
+  left: 0;
+  color: #FF6B3D;
+  font-weight: 700;
 }
 
 .scroll-card-row {
@@ -1489,16 +1684,15 @@ input[type="checkbox"]:focus-visible {
   align-items: center;
   gap: 10px;
   padding: 12px 14px;
+  cursor: pointer;
 }
 
-.consent-card input {
-  accent-color: #FFFFFF;
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
+.consent-card:focus-within {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 2px;
 }
 
-.consent-card label {
+.consent-card span.desc-text {
   color: var(--text-primary);
   cursor: pointer;
 }

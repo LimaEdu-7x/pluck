@@ -1,0 +1,215 @@
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { initSidePanel, resetToInitialState, selectMode, setState } from './sidepanel';
+import { generateExitWarningHtml } from './exit-warning';
+
+describe('Release 0.9.0 UI: Versão, i18n, Ajuda (?), Checkboxes e Aviso de Saída', () => {
+  const htmlPath = path.resolve(__dirname, '../../sidepanel.html');
+  const fullHtml = fs.readFileSync(htmlPath, 'utf-8');
+
+  function setupDom(browserLang = 'pt-BR') {
+    vi.restoreAllMocks();
+    localStorage.clear();
+    Object.defineProperty(navigator, 'language', { value: browserLang, configurable: true });
+    document.body.innerHTML = fullHtml;
+
+    (globalThis as any).chrome = {
+      runtime: {
+        id: 'pluck-test-ext',
+        getManifest: () => ({ version: '0.9.0' }),
+        sendMessage: vi.fn()
+      },
+      tabs: {
+        query: vi.fn().mockResolvedValue([{ id: 10, url: 'https://exemplo.com', title: 'Exemplo', active: true }]),
+        get: vi.fn().mockResolvedValue({ id: 10, url: 'https://exemplo.com', title: 'Exemplo', active: true }),
+        onActivated: { addListener: vi.fn() },
+        onUpdated: { addListener: vi.fn(), removeListener: vi.fn() }
+      },
+      windows: {
+        getCurrent: vi.fn().mockResolvedValue({ id: 1 }),
+        onFocusChanged: { addListener: vi.fn() }
+      },
+      permissions: {
+        contains: vi.fn().mockResolvedValue(true),
+        request: vi.fn().mockResolvedValue(true),
+        remove: vi.fn().mockResolvedValue(true)
+      }
+    };
+
+    initSidePanel();
+  }
+
+  afterEach(() => {
+    resetToInitialState();
+    localStorage.clear();
+  });
+
+  describe('(1) Versão completa X.Y.Z no cabeçalho, manifest, package e lock', () => {
+    it('exibe v0.9.0 completo no #brandTag lido do manifest', () => {
+      setupDom('pt-BR');
+      const brandTag = document.getElementById('brandTag');
+      expect(brandTag?.textContent).toBe('v0.9.0');
+    });
+
+    it('manifest.json, package.json e package-lock.json estão na versão 0.9.0', () => {
+      const appRoot = path.resolve(__dirname, '../..');
+      const manifest = JSON.parse(fs.readFileSync(path.join(appRoot, 'manifest.json'), 'utf-8'));
+      const pkg = JSON.parse(fs.readFileSync(path.join(appRoot, 'package.json'), 'utf-8'));
+      const lock = JSON.parse(fs.readFileSync(path.join(appRoot, 'package-lock.json'), 'utf-8'));
+
+      expect(manifest.version).toBe('0.9.0');
+      expect(pkg.version).toBe('0.9.0');
+      expect(lock.version).toBe('0.9.0');
+      expect(lock.packages[''].version).toBe('0.9.0');
+    });
+  });
+
+  describe('(2) i18n PT/EN + _locales + engrenagem no cabeçalho', () => {
+    it('manifest usa __MSG_extName__ / __MSG_extDescription__ com default_locale en e _locales pt/en', () => {
+      const appRoot = path.resolve(__dirname, '../..');
+      const manifest = JSON.parse(fs.readFileSync(path.join(appRoot, 'manifest.json'), 'utf-8'));
+      const ptMsg = JSON.parse(fs.readFileSync(path.join(appRoot, 'public/_locales/pt/messages.json'), 'utf-8'));
+      const enMsg = JSON.parse(fs.readFileSync(path.join(appRoot, 'public/_locales/en/messages.json'), 'utf-8'));
+
+      expect(manifest.name).toBe('__MSG_extName__');
+      expect(manifest.description).toBe('__MSG_extDescription__');
+      expect(manifest.default_locale).toBe('en');
+      expect(ptMsg.extName.message).toBe('Pluck');
+      expect(enMsg.extName.message).toBe('Pluck');
+      expect(ptMsg.extDescription.message).toContain('Extrator');
+      expect(enMsg.extDescription.message).toContain('extractor');
+    });
+
+    it('navegador pt usa português; qualquer outro idioma (ex: fr-FR, en-US) usa inglês', () => {
+      setupDom('pt-BR');
+      expect(document.documentElement.lang).toBe('pt-BR');
+      expect(document.getElementById('originTitle')?.textContent).toBe('Como deseja arquivar?');
+
+      setupDom('fr-FR');
+      expect(document.documentElement.lang).toBe('en');
+      expect(document.getElementById('originTitle')?.textContent).toBe('How do you want to archive?');
+      expect(document.getElementById('btnMainAction')?.textContent).toContain('Start archiving');
+    });
+
+    it('engrenagem no cabeçalho alterna e salva Automático / Português / English com teclado', () => {
+      setupDom('en-US');
+      const btnSettings = document.getElementById('btnSettings') as HTMLButtonElement;
+      const popover = document.getElementById('settingsPopover') as HTMLElement;
+      expect(btnSettings).not.toBeNull();
+      expect(popover.hidden).toBe(true);
+
+      btnSettings.click();
+      expect(popover.hidden).toBe(false);
+      expect(btnSettings.getAttribute('aria-expanded')).toBe('true');
+
+      const ptOpt = popover.querySelector('[data-lang="pt"]') as HTMLButtonElement;
+      ptOpt.click();
+      expect(localStorage.getItem('pluck_lang')).toBe('pt');
+      expect(document.documentElement.lang).toBe('pt-BR');
+      expect(document.getElementById('originTitle')?.textContent).toBe('Como deseja arquivar?');
+      expect(popover.hidden).toBe(true);
+
+      // Escape fecha o popover
+      btnSettings.click();
+      expect(popover.hidden).toBe(false);
+      popover.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      expect(popover.hidden).toBe(true);
+    });
+  });
+
+  describe('(3) Botão ? nos 4 modos abre 2ª tela sem mudar a seleção', () => {
+    it('abre detalhes de cada modo com Captura / Não captura / Limites gerais / Voltar preservando seleção', () => {
+      setupDom('pt-BR');
+      selectMode('html');
+      const modeHtml = document.getElementById('mode-html');
+      expect(modeHtml?.getAttribute('aria-checked')).toBe('true');
+
+      // Clica no ? de "Site inteiro" sem mudar a seleção de "Só HTML"
+      const btnHelpSite = document.getElementById('btnHelpSite') as HTMLButtonElement;
+      btnHelpSite.click();
+
+      const viewAjuda = document.getElementById('view-ajuda');
+      expect(viewAjuda?.classList.contains('active')).toBe(true);
+      expect(document.getElementById('helpViewTitle')?.textContent).toBe('Site inteiro');
+      expect(document.querySelectorAll('#helpCapturesList li').length).toBeGreaterThan(0);
+      expect(document.querySelectorAll('#helpNotCapturesList li').length).toBeGreaterThan(0);
+      expect(document.querySelectorAll('#helpLimitsList li').length).toBeGreaterThan(0);
+
+      // Volta e garante que Só HTML continua selecionado
+      const btnBack = document.getElementById('btnBackFromHelp') as HTMLButtonElement;
+      btnBack.click();
+      expect(document.getElementById('view-inicio')?.classList.contains('active')).toBe(true);
+      expect(modeHtml?.getAttribute('aria-checked')).toBe('true');
+      expect(document.getElementById('mode-site')?.getAttribute('aria-checked')).toBe('false');
+    });
+
+    it('todos os 4 botões ? existem e respondem em EN também', () => {
+      setupDom('en-US');
+      for (const id of ['btnHelpZip', 'btnHelpHtml', 'btnHelpSite', 'btnHelpImages']) {
+        const btn = document.getElementById(id) as HTMLButtonElement | null;
+        expect(btn).not.toBeNull();
+      }
+      (document.getElementById('btnHelpImages') as HTMLButtonElement).click();
+      expect(document.getElementById('helpViewTitle')?.textContent).toBe('Media only');
+    });
+  });
+
+  describe('(4) Checkboxes com Transitions.dev (.t-check) e canto cortado laranja', () => {
+    it('media checkboxes e consentCheck usam .t-check, aria-checked e SVG path do Transitions.dev', () => {
+      setupDom('pt-BR');
+      const css = fs.readFileSync(path.resolve(__dirname, 'style.css'), 'utf-8');
+      expect(css).toContain('.t-check[aria-checked="true"]');
+      expect(css).toContain('#FF6B3D');
+      expect(css).toContain('clip-path:');
+      expect(css).toContain('prefers-reduced-motion: reduce');
+
+      const consentChk = document.getElementById('consentCheck') as HTMLInputElement;
+      const consentVisual = document.getElementById('consentCheckVisual') as HTMLElement;
+      expect(consentVisual.classList.contains('t-check')).toBe(true);
+      expect(consentVisual.getAttribute('aria-checked')).toBe('true');
+
+      setState('login');
+      consentChk.checked = false;
+      consentChk.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(consentVisual.getAttribute('aria-checked')).toBe('false');
+    });
+  });
+
+  describe('(5) Módulo exit-warning.ts autocontido PT/EN', () => {
+    it('gera HTML autocontido sem rede, escapa destino e traz botões na mesma aba', () => {
+      const target = 'https://exemplo.com/rota?q=<script>alert(1)</script>&a=1';
+      const htmlPt = generateExitWarningHtml({
+        targetUrl: target,
+        lang: 'pt',
+        capturedTitle: '<b>Minha Página</b>',
+        backUrl: './index.html'
+      });
+
+      expect(htmlPt).toContain('Content-Security-Policy');
+      expect(htmlPt).toContain("default-src 'none'");
+      expect(htmlPt).toContain('Você está saindo da página capturada');
+      expect(htmlPt).toContain('Voltar à página capturada');
+      expect(htmlPt).toContain('Abrir no site original');
+      expect(htmlPt).toContain('requer conexão com a internet');
+      expect(htmlPt).not.toContain('target="_blank"');
+      expect(htmlPt).not.toContain('<script>alert(1)</script>');
+      expect(htmlPt).toContain('https://exemplo.com/rota?q=%3Cscript%3Ealert(1)%3C/script%3E&amp;a=1');
+      expect(htmlPt).toContain('&lt;b&gt;Minha Página&lt;/b&gt;');
+
+      const htmlEn = generateExitWarningHtml({ targetUrl: 'https://example.org', lang: 'en' });
+      expect(htmlEn).toContain('lang="en"');
+      expect(htmlEn).toContain('You are leaving the captured page');
+      expect(htmlEn).toContain('Back to captured page');
+      expect(htmlEn).toContain('Open on original site');
+      expect(htmlEn).toContain('requires an internet connection');
+    });
+
+    it('rejeita URLs fora de http/https (javascript:, data:, file:, vazia)', () => {
+      expect(() => generateExitWarningHtml({ targetUrl: 'javascript:alert(1)' })).toThrow();
+      expect(() => generateExitWarningHtml({ targetUrl: 'data:text/html,hi' })).toThrow();
+      expect(() => generateExitWarningHtml({ targetUrl: 'file:///C:/test.html' })).toThrow();
+      expect(() => generateExitWarningHtml({ targetUrl: '' })).toThrow();
+    });
+  });
+});
