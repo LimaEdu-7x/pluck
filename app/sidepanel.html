@@ -18,7 +18,7 @@
             <path fill="#FF6B3D" d="M170 30H214A12 12 0 0 1 226 42V86A12 12 0 0 1 206 94L162 50A12 12 0 0 1 170 30Z"/>
           </svg>
           <span class="brand-name">Pluck</span>
-          <span class="brand-ver" id="brandTag">v0.9.1</span>
+          <span class="brand-ver" id="brandTag">v0.9.2</span>
         </div>
 
         <a href="https://github.com/LimaEdu-7x/pluck" target="_blank" rel="noopener noreferrer" class="btn-github" id="btnGitHub" aria-label="Abrir o repositório no GitHub" title="Abrir o repositório no GitHub" data-i18n-aria="githubAria" data-i18n-title="githubAria">
@@ -89,7 +89,7 @@
             <div class="card interactive mode-card selected" id="mode-zip" role="radio" aria-checked="true" tabindex="0">
               <div class="mode-header">
                 <div class="mode-left">
-                  <span class="mode-radio"></span>
+                  <span class="custom-check t-check t-radio checked" aria-checked="true" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 10.1668 10.1668" fill="none"><path d="M1 5.52L3.92 9.17L9.17 1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                   <span class="mode-title" data-i18n="modeZipTitle">Esta página (cópia fiel)</span>
                 </div>
                 <span class="mode-badge recommended" data-i18n="modeZipBadge">PADRÃO</span>
@@ -107,7 +107,7 @@
             <div class="card interactive mode-card" id="mode-html" role="radio" aria-checked="false" tabindex="-1">
               <div class="mode-header">
                 <div class="mode-left">
-                  <span class="mode-radio"></span>
+                  <span class="custom-check t-check t-radio" aria-checked="false" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 10.1668 10.1668" fill="none"><path d="M1 5.52L3.92 9.17L9.17 1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                   <span class="mode-title" data-i18n="modeHtmlTitle">Só HTML</span>
                 </div>
                 <span class="mode-badge" data-i18n="modeHtmlBadge">ARQUIVO ÚNICO</span>
@@ -124,7 +124,7 @@
             <div class="card interactive mode-card" id="mode-site" role="radio" aria-checked="false" tabindex="-1">
               <div class="mode-header">
                 <div class="mode-left">
-                  <span class="mode-radio"></span>
+                  <span class="custom-check t-check t-radio" aria-checked="false" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 10.1668 10.1668" fill="none"><path d="M1 5.52L3.92 9.17L9.17 1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                   <span class="mode-title" data-i18n="modeSiteTitle">Site inteiro</span>
                 </div>
               </div>
@@ -141,7 +141,7 @@
             <div class="card interactive mode-card" id="mode-images" role="radio" aria-checked="false" tabindex="-1">
               <div class="mode-header">
                 <div class="mode-left">
-                  <span class="mode-radio"></span>
+                  <span class="custom-check t-check t-radio" aria-checked="false" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 10.1668 10.1668" fill="none"><path d="M1 5.52L3.92 9.17L9.17 1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                   <span class="mode-title" data-i18n="modeImagesTitle">Somente mídias</span>
                 </div>
               </div>
@@ -166,7 +166,7 @@
           </div>
           
           <div class="capture-option-row selected" id="optAutoRow" tabindex="0" role="radio" aria-checked="true">
-            <div class="radio-circle active" id="autoRadioCircle"><div class="radio-dot"></div></div>
+            <span class="custom-check t-check t-radio checked" id="autoRadioCircle" aria-checked="true" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 10.1668 10.1668" fill="none"><path d="M1 5.52L3.92 9.17L9.17 1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
             <div class="option-content">
               <div class="option-header">
                 <span class="act-title" data-i18n="captureAutoTitle">Automático</span>
@@ -180,7 +180,7 @@
           <div class="divider"></div>
 
           <div class="capture-option-row" id="optRecRow" tabindex="-1" role="radio" aria-checked="false">
-            <div class="radio-circle" id="recRadioCircle"></div>
+            <span class="custom-check t-check t-radio" id="recRadioCircle" aria-checked="false" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 10.1668 10.1668" fill="none"><path d="M1 5.52L3.92 9.17L9.17 1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
             <div class="option-content">
               <div class="option-header">
                 <span class="act-title" data-i18n="captureRecTitle">Gravação manual</span>
@@ -269,7 +269,7 @@
 
         <!-- 2.2 Subview Opções de Mídias -->
         <div class="options-subview" id="subview-opcoes-midias" style="display: none;">
-          <div class="card options-card">
+          <div class="media-filters-block">
             <h2 class="options-group-title" data-i18n="optMediaTypes">TIPOS DE MÍDIA A EXTRAIR</h2>
             <div class="media-filters-list">
               <label class="media-card active" id="mediaCardImg">
@@ -347,7 +347,7 @@
         <div class="options-subview is-list" id="subview-opcoes-rolagem" role="radiogroup" aria-label="Opções de rolagem" style="display: none;">
           <div class="card interactive mode-card" id="scrollCardScreens" data-val="10" role="radio" aria-checked="false" tabindex="-1">
             <div class="scroll-card-row">
-              <div class="radio-circle"></div>
+              <span class="custom-check t-check t-radio" aria-checked="false" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 10.1668 10.1668" fill="none"><path d="M1 5.52L3.92 9.17L9.17 1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
               <div>
                 <div class="act-title" data-i18n="scrollCard10Title">Rolar até 10 telas</div>
                 <div class="desc-text" data-i18n="scrollCard10Desc">Ideal para a maioria dos sites, cobrindo os posts e seções principais.</div>
@@ -357,7 +357,7 @@
 
           <div class="card interactive mode-card" id="scrollCardTime" data-val="30" role="radio" aria-checked="false" tabindex="-1">
             <div class="scroll-card-row">
-              <div class="radio-circle"></div>
+              <span class="custom-check t-check t-radio" aria-checked="false" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 10.1668 10.1668" fill="none"><path d="M1 5.52L3.92 9.17L9.17 1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
               <div>
                 <div class="act-title" data-i18n="scrollCard30Title">Rolar por tempo (30 segundos)</div>
                 <div class="desc-text" data-i18n="scrollCard30Desc">Continua rolando por 30 segundos e depois inicia o salvamento.</div>
@@ -368,7 +368,7 @@
           <div class="card interactive mode-card selected" id="scrollCardUnlimited" data-val="999" role="radio" aria-checked="true" tabindex="0">
             <div class="scroll-card-row is-spread">
               <div class="scroll-card-row">
-                <div class="radio-circle active"><div class="radio-dot"></div></div>
+                <span class="custom-check t-check t-radio checked" aria-checked="true" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 10.1668 10.1668" fill="none"><path d="M1 5.52L3.92 9.17L9.17 1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                 <div>
                   <div class="act-title" data-i18n="scrollCardUnlimTitle">Sem limite (até o fim)</div>
                   <div class="desc-text" data-i18n="scrollCardUnlimDesc">Rola até não haver mais conteúdo novo ou até você clicar em Parar.</div>
@@ -496,9 +496,9 @@
           <span id="gravandoUrl" style="display: none;"></span>
         </div>
 
-        <div class="panel-inset is-muted">
+        <p class="quiet-note">
           <strong data-i18n="recOnlyThisPageStrong">Só nesta página:</strong><span data-i18n="recOnlyThisPageBody"> se você mudar de endereço ou de aba, a gravação para e você escolhe entre salvar o que já gravou ou recomeçar.</span><span id="gravandoScopeDomain" hidden></span>
-        </div>
+        </p>
       </section>
 
       <!-- 4b. GRAVAÇÃO ERRO (v12) -->
@@ -529,6 +529,7 @@
 
       <!-- 5. TELA PRONTO (ZIP) (v12) -->
       <section class="view-state" id="view-pronto-zip" aria-label="Site Pronto">
+        <!-- 1. STATUS -->
         <div class="state-head">
           <div class="state-eyebrow is-ready">
             <svg class="tabler-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5l10-10"/></svg>
@@ -538,27 +539,38 @@
           <p class="desc-text" id="prontoZipDesc" data-i18n="prontoZipDesc">O arquivo ZIP foi gerado e está pronto para uso offline.</p>
         </div>
 
-        <!-- CARTÃO DO ARQUIVO GERADO -->
-        <div class="panel-card is-result">
+        <!-- 2. O QUE FAZER AGORA -->
+        <div class="panel-card is-result pronto-action-card">
+          <div class="section-label" data-i18n="prontoHowToOpenLabel">O QUE FAZER AGORA</div>
+          <div class="card-text is-strong" id="prontoZipExpl" data-i18n="prontoZipExpl">Extraia o ZIP e abra o arquivo abrir.bat para ver a cópia offline no navegador.</div>
+        </div>
+
+        <!-- 3. AVISOS (quando houver, fora da caixa do arquivo) -->
+        <div id="prontoZipWarning" class="pronto-warning pronto-banner is-danger" style="display: none;"></div>
+        <div id="prontoZipInfiniteWarning" class="infinite-scroll-warning" role="status" style="display: none;" data-i18n="infiniteScrollWarning">
+          Rolagem infinita detectada: captura limitada a 10 telas para evitar travamento.
+        </div>
+
+        <!-- 4. DETALHES DO ARQUIVO -->
+        <div class="panel-card pronto-details-card">
+          <div class="section-label" data-i18n="prontoFileDetailsLabel">DETALHES DO ARQUIVO</div>
           <div class="card-head">
-            <span class="act-title" id="prontoZipFilename">site.zip</span>
+            <span class="act-title pronto-filename" id="prontoZipFilename">site.zip</span>
             <span class="badge badge-subtle" id="prontoZipBadge" data-i18n="prontoZipBadge">CÓPIA FIEL</span>
           </div>
-          <div class="ficha-stamp" id="prontoZipStamp"></div>
-          <div class="card-text" id="prontoZipExpl" data-i18n="prontoZipExpl">Abre com dois cliques em qualquer navegador sem precisar de internet ou programas especiais.</div>
-          <div class="panel-inset">
-            <div><strong data-i18n="prontoAvailStrong">Disponível nesta janela:</strong><span data-i18n="prontoAvailBody"> O arquivo fica guardado enquanto o painel estiver aberto.</span></div>
-            <div class="section-label" id="prontoZipMeta" style="display: none;"></div>
+          <div class="pronto-meta-line">
+            <span class="ficha-stamp" id="prontoZipStamp"></span>
+            <span class="ficha-stamp" id="prontoZipMeta" style="display: none;"></span>
           </div>
-          <div id="prontoZipWarning" class="pronto-warning panel-inset is-danger" style="display: none;"></div>
-          <div id="prontoZipInfiniteWarning" class="infinite-scroll-warning" role="status" style="display: none;" data-i18n="infiniteScrollWarning">
-            Rolagem infinita detectada: captura limitada a 10 telas para evitar travamento.
-          </div>
+          <p class="quiet-note">
+            <span data-i18n="prontoAvailStrong">Disponível nesta janela:</span><span data-i18n="prontoAvailBody"> O arquivo fica guardado enquanto o painel estiver aberto.</span>
+          </p>
         </div>
       </section>
 
       <!-- 5b. TELA PRONTO (HTML) (v12) -->
       <section class="view-state" id="view-pronto-html" aria-label="HTML Pronto">
+        <!-- 1. STATUS -->
         <div class="state-head">
           <div class="state-eyebrow is-ready">
             <svg class="tabler-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5l10-10"/></svg>
@@ -568,21 +580,32 @@
           <p class="desc-text" id="prontoHtmlDesc" data-i18n="prontoHtmlDesc">O arquivo HTML foi gerado e já pode ser aberto.</p>
         </div>
 
-        <div class="panel-card is-result">
+        <!-- 2. O QUE FAZER AGORA -->
+        <div class="panel-card is-result pronto-action-card">
+          <div class="section-label" data-i18n="prontoHowToOpenLabel">O QUE FAZER AGORA</div>
+          <div class="card-text is-strong" id="prontoHtmlExpl" data-i18n="prontoHtmlExpl">Abra o arquivo .html direto no navegador. As imagens continuam no site original, então precisa de internet.</div>
+        </div>
+
+        <!-- 3. AVISOS (quando houver, fora da caixa do arquivo) -->
+        <div id="prontoHtmlWarning" class="pronto-warning pronto-banner is-danger" style="display: none;"></div>
+        <div id="prontoHtmlInfiniteWarning" class="infinite-scroll-warning" role="status" style="display: none;" data-i18n="infiniteScrollWarning">
+          Rolagem infinita detectada: captura limitada a 10 telas para evitar travamento.
+        </div>
+
+        <!-- 4. DETALHES DO ARQUIVO -->
+        <div class="panel-card pronto-details-card">
+          <div class="section-label" data-i18n="prontoFileDetailsLabel">DETALHES DO ARQUIVO</div>
           <div class="card-head">
-            <span class="act-title" id="prontoHtmlFilename">pagina.html</span>
+            <span class="act-title pronto-filename" id="prontoHtmlFilename">pagina.html</span>
             <span class="badge badge-subtle" id="prontoHtmlBadge" data-i18n="prontoHtmlBadge">ARQUIVO ÚNICO</span>
           </div>
-          <div class="ficha-stamp" id="prontoHtmlStamp"></div>
-          <div class="card-text" id="prontoHtmlExpl" data-i18n="prontoHtmlExpl">Abre com dois cliques em qualquer navegador. As imagens são carregadas do site original, então precisa de internet.</div>
-          <div class="panel-inset">
-            <strong data-i18n="prontoAvailStrong">Disponível nesta janela:</strong><span data-i18n="prontoAvailBody"> O arquivo fica guardado enquanto o painel estiver aberto.</span>
+          <div class="pronto-meta-line">
+            <span class="ficha-stamp" id="prontoHtmlStamp"></span>
+            <span class="ficha-stamp" id="prontoHtmlMeta" style="display: none;"></span>
           </div>
-          <span id="prontoHtmlMeta" style="display: none;"></span>
-          <div id="prontoHtmlWarning" class="pronto-warning panel-inset is-danger" style="display: none;"></div>
-          <div id="prontoHtmlInfiniteWarning" class="infinite-scroll-warning" role="status" style="display: none;" data-i18n="infiniteScrollWarning">
-            Rolagem infinita detectada: captura limitada a 10 telas para evitar travamento.
-          </div>
+          <p class="quiet-note">
+            <span data-i18n="prontoAvailStrong">Disponível nesta janela:</span><span data-i18n="prontoAvailBody"> O arquivo fica guardado enquanto o painel estiver aberto.</span>
+          </p>
         </div>
       </section>
 

@@ -131,16 +131,8 @@ export function setScrollLimitChoice(val: ScrollLimitChoice) {
     el.className = isSelected ? 'card interactive mode-card selected' : 'card interactive mode-card';
     el.setAttribute('aria-checked', isSelected ? 'true' : 'false');
     el.tabIndex = isSelected ? 0 : -1;
-    const radio = el.querySelector('.radio-circle');
-    if (radio) {
-      if (isSelected) {
-        radio.className = 'radio-circle active';
-        radio.innerHTML = '<div class="radio-dot"></div>';
-      } else {
-        radio.className = 'radio-circle';
-        radio.innerHTML = '';
-      }
-    }
+    const radio = el.querySelector('.t-check');
+    syncCheckVisual(radio, isSelected);
   });
 
   const scrollChips = document.querySelectorAll('#scrollLimitChips .chip-option');
@@ -358,14 +350,8 @@ export function resetToInitialState() {
   const recCircle = document.getElementById('recRadioCircle');
   const optAuto = document.getElementById('optAutoRow');
   const optRec = document.getElementById('optRecRow');
-  if (autoCircle) {
-    autoCircle.classList.add('active');
-    autoCircle.innerHTML = '<div class="radio-dot"></div>';
-  }
-  if (recCircle) {
-    recCircle.classList.remove('active');
-    recCircle.innerHTML = '';
-  }
+  syncCheckVisual(autoCircle, true);
+  syncCheckVisual(recCircle, false);
   if (optAuto) {
     optAuto.classList.add('selected');
     optAuto.setAttribute('aria-checked', 'true');
@@ -2227,42 +2213,21 @@ export function selectMode(mode: UiMode | 'piece' | 'site') {
     setScope('esta_pagina');
   }
 
-  const mZip = document.getElementById('mode-zip');
-  const mPiece = document.getElementById('mode-piece');
-  const mHtml = document.getElementById('mode-html');
-  const mImgs = document.getElementById('mode-images');
-  const mSite = document.getElementById('mode-site');
-
-  if (mZip) {
-    const isSel = mode === 'zip';
-    mZip.className = `card interactive mode-card ${isSel ? 'selected' : ''}`;
-    mZip.setAttribute('aria-checked', isSel ? 'true' : 'false');
-    mZip.tabIndex = isSel ? 0 : -1;
-  }
-  if (mPiece) {
-    const isSel = mode === 'piece';
-    mPiece.className = `card interactive mode-card ${isSel ? 'selected' : ''}`;
-    mPiece.setAttribute('aria-checked', isSel ? 'true' : 'false');
-    mPiece.tabIndex = isSel ? 0 : -1;
-  }
-  if (mHtml) {
-    const isSel = mode === 'html';
-    mHtml.className = `card interactive mode-card ${isSel ? 'selected' : ''}`;
-    mHtml.setAttribute('aria-checked', isSel ? 'true' : 'false');
-    mHtml.tabIndex = isSel ? 0 : -1;
-  }
-  if (mImgs) {
-    const isSel = mode === 'images';
-    mImgs.className = `card interactive mode-card ${isSel ? 'selected' : ''}`;
-    mImgs.setAttribute('aria-checked', isSel ? 'true' : 'false');
-    mImgs.tabIndex = isSel ? 0 : -1;
-  }
-  if (mSite) {
-    const isSel = mode === 'site';
-    mSite.className = `card interactive mode-card ${isSel ? 'selected' : ''}`;
-    mSite.setAttribute('aria-checked', isSel ? 'true' : 'false');
-    mSite.tabIndex = isSel ? 0 : -1;
-  }
+  const modeCards: Array<[HTMLElement | null, UiMode | 'piece' | 'site']> = [
+    [document.getElementById('mode-zip'), 'zip'],
+    [document.getElementById('mode-piece'), 'piece'],
+    [document.getElementById('mode-html'), 'html'],
+    [document.getElementById('mode-images'), 'images'],
+    [document.getElementById('mode-site'), 'site']
+  ];
+  modeCards.forEach(([el, key]) => {
+    if (!el) return;
+    const isSel = mode === key;
+    el.className = `card interactive mode-card ${isSel ? 'selected' : ''}`;
+    el.setAttribute('aria-checked', isSel ? 'true' : 'false');
+    el.tabIndex = isSel ? 0 : -1;
+    syncCheckVisual(el.querySelector('.t-check'), isSel);
+  });
 
   updateWebGLNotice();
 
@@ -3776,22 +3741,26 @@ export async function updateActiveTab(tabOverride?: chrome.tabs.Tab) {
   }
 }
 
-function syncCheckboxVisual(input: HTMLInputElement | null, visualBox: Element | null): void {
-  if (!input || !visualBox) return;
-  const checked = !!input.checked;
+function syncCheckVisual(visualBox: Element | null, checked: boolean): void {
+  if (!visualBox) return;
   visualBox.classList.toggle('checked', checked);
   visualBox.setAttribute('aria-checked', checked ? 'true' : 'false');
   const svgPath = visualBox.querySelector('svg path') as SVGGeometryElement | null;
   if (svgPath && typeof svgPath.getTotalLength === 'function') {
     try {
-      const len = Math.ceil(svgPath.getTotalLength());
-      if (len > 0) {
+      const len = Math.ceil(svgPath.getTotalLength()) + 1;
+      if (len > 1) {
         (visualBox as HTMLElement).style.setProperty('--check-len', String(len));
       }
     } catch {
       // ignore in non-layout DOM
     }
   }
+}
+
+function syncCheckboxVisual(input: HTMLInputElement | null, visualBox: Element | null): void {
+  if (!input || !visualBox) return;
+  syncCheckVisual(visualBox, !!input.checked);
 }
 
 function renderModeHelp(mode: 'zip' | 'html' | 'site' | 'images'): void {
@@ -3863,7 +3832,7 @@ export function initSidePanel() {
   // [BUG 2] Fonte única de versão: lê manifest.json da extensão (versão completa X.Y.Z)
   const brandTag = document.getElementById('brandTag');
   if (brandTag) {
-    let ver = '0.9.1';
+    let ver = '0.9.2';
     if (typeof chrome !== 'undefined' && chrome.runtime?.getManifest) {
       try {
         ver = chrome.runtime.getManifest()?.version || ver;
@@ -3871,6 +3840,12 @@ export function initSidePanel() {
     }
     brandTag.textContent = ver.startsWith('v') ? ver : `v${ver}`;
   }
+
+  // Inicializa --check-len em todos os .t-check (checkboxes e radios)
+  document.querySelectorAll('.t-check').forEach((box) => {
+    const isChecked = box.getAttribute('aria-checked') === 'true' || box.classList.contains('checked');
+    syncCheckVisual(box, isChecked);
+  });
 
   // Aplica idioma salvo (Automático / Português / English)
   applyLanguage(getLangPreference());
@@ -4289,14 +4264,8 @@ export function initSidePanel() {
       recSw.className = 'switch-track off';
       recSw.setAttribute('aria-checked', 'false');
     }
-    if (autoCircle) {
-      autoCircle.classList.add('active');
-      autoCircle.innerHTML = '<div class="radio-dot"></div>';
-    }
-    if (recCircle) {
-      recCircle.classList.remove('active');
-      recCircle.innerHTML = '';
-    }
+    syncCheckVisual(autoCircle, true);
+    syncCheckVisual(recCircle, false);
     if (optAuto) {
       optAuto.classList.add('selected');
       optAuto.setAttribute('aria-checked', 'true');
@@ -4321,14 +4290,8 @@ export function initSidePanel() {
       autoSw.className = 'switch-track off';
       autoSw.setAttribute('aria-checked', 'false');
     }
-    if (recCircle) {
-      recCircle.classList.add('active');
-      recCircle.innerHTML = '<div class="radio-dot"></div>';
-    }
-    if (autoCircle) {
-      autoCircle.classList.remove('active');
-      autoCircle.innerHTML = '';
-    }
+    syncCheckVisual(recCircle, true);
+    syncCheckVisual(autoCircle, false);
     if (optRec) {
       optRec.classList.add('selected');
       optRec.setAttribute('aria-checked', 'true');
