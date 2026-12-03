@@ -80,8 +80,14 @@ export function generateReplayShim(urlMap: Record<string, string>): string {
       return null;
     }
 
-    // Se já é relativo ou aponta para localhost / 127.0.0.1, permite
+    // Relativo (ex.: script da página faz img.src = "ger/capas/e-setup.jpg?v=4"): resolve contra a cópia e
+    // usa o arquivo gravado quando o caminho do site original existe no mapa (antes voltava cru e dava 404)
     if (!urlStr.startsWith('http://') && !urlStr.startsWith('https://') && !urlStr.startsWith('//')) {
+      try {
+        const rel = new URL(urlStr, window.location.href);
+        const hit = URL_MAP[rel.pathname + rel.search] || URL_MAP[rel.pathname];
+        if (hit) return hit;
+      } catch {}
       return urlStr;
     }
 
@@ -94,7 +100,7 @@ export function generateReplayShim(urlMap: Record<string, string>): string {
       const parsed = new URL(fullUrl, window.location.href);
       // Mesma origem local (127.0.0.1 / localhost)
       if (parsed.origin === window.location.origin) {
-        return rawUrl;
+        return URL_MAP[parsed.pathname + parsed.search] || URL_MAP[parsed.pathname] || rawUrl;
       }
 
       // 1. Procura URL exata no mapa

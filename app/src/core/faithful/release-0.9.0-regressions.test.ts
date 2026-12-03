@@ -132,3 +132,82 @@ describe('QA 0.9.0 · motor grava os avisos de saída no ZIP', () => {
     }
   });
 });
+
+// Reteste 2dee8ce (Radar): caso real do corecomunidade (ZIP da captura, urlmap.json real)
+describe('reteste 2dee8ce · imagens ger/capas/e-*.jpg?v=4 com script relativo', () => {
+  const CORE = 'https://corecomunidade.com/';
+  const REAL_MAP = new Map<string, string>([
+    ['https://corecomunidade.com/ger/capas/e-setup.jpg?v=4', 'ger/capas/e-setup.4a167021.jpg'],
+    ['https://corecomunidade.com/ger/capas/e-setup.jpg', 'ger/capas/e-setup.4a167021.jpg'],
+    ['https://corecomunidade.com/ger/capas/e-lp.jpg?v=4', 'ger/capas/e-lp.4a167021.jpg'],
+    ['https://corecomunidade.com/ger/capas/e-lp.jpg', 'ger/capas/e-lp.4a167021.jpg'],
+    ['https://corecomunidade.com/ger/capas/e-vendas1.jpg?v=4', 'ger/capas/e-vendas1.4a167021.jpg'],
+    ['https://corecomunidade.com/ger/capas/e-vendas1.jpg', 'ger/capas/e-vendas1.4a167021.jpg'],
+  ]);
+
+  // A página tem <img src="https://corecomunidade.com/..."> e um script que monta a URL relativa (#trilhas)
+  const PAGE_HTML = `<!DOCTYPE html><html><head></head><body>
+    <img src="https://corecomunidade.com/ger/capas/e-setup.jpg?v=4">
+    <script>var capas=[{t:'Setup',img:"ger/capas/e-setup.jpg?v=4"},{t:'LP',img:"ger/capas/e-lp.jpg?v=4"}];</script>
+    </body></html>`;
+
+  function runShimOf(html: string): void {
+    const m = html.match(/<script id="__pluck_replay_shim__">([\s\S]*?)<\/script>/);
+    expect(m).not.toBeNull();
+    new Function(m![1])();
+  }
+
+  it('o HTML reescrito traz o caminho local do img e o shim resolve a URL relativa do script para o arquivo gravado', () => {
+    const out = rewriteHtmlDocument(PAGE_HTML, CORE, 'index.html', REAL_MAP, true, false);
+    expect(out).toContain('src="ger/capas/e-setup.4a167021.jpg"');
+    expect(out).not.toMatch(/src="https:\/\/corecomunidade\.com\/ger/);
+    runShimOf(out);
+    const img = document.createElement('img');
+    img.src = 'ger/capas/e-setup.jpg?v=4';
+    expect(img.src).toContain('ger/capas/e-setup.4a167021.jpg');
+    expect(img.src).not.toContain('?v=4');
+    const img2 = document.createElement('img');
+    img2.src = 'ger/capas/e-lp.jpg?v=4';
+    expect(img2.src).toContain('ger/capas/e-lp.4a167021.jpg');
+  });
+});
+
+// Reteste 2dee8ce (Radar): a.href gravado no ZIP. Trecho real: var u=new URL(a.href) no script das ofertas
+describe('reteste 2dee8ce · a.href não vira arquivo do ZIP', () => {
+  const CORE = 'https://corecomunidade.com/';
+  const HTML = `<!DOCTYPE html><html><head></head><body>
+    <a data-utm href="https://pay.exemplo.com/checkout">Comprar</a>
+    <script>
+      [].forEach.call(root.querySelectorAll('a[data-utm]'),function(a){
+        a.addEventListener('click',function(e){ var u=new URL(a.href); });
+      });
+      var urlmap = {"https://corecomunidade.com/a.href":"a.href"};
+    </script></body></html>`;
+
+  it('extrator de candidatos não devolve propriedade JS (a.href) como recurso', async () => {
+    const { extractStaticAssetCandidates } = await import('./faithful-engine');
+    const cands = extractStaticAssetCandidates(HTML, CORE);
+    expect(cands.some((c) => /\/a\.href$/.test(c))).toBe(false);
+  });
+
+  it('download: resposta HTML do servidor de SPA para um caminho sem extensão não grava o arquivo', async () => {
+    const { downloadMissingStaticAssets } = await import('./faithful-engine');
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = (async () => new Response('<!DOCTYPE html><html><body>SPA</body></html>', {
+      status: 200, headers: { 'content-type': 'text/html; charset=utf-8' }
+    })) as any;
+    try {
+      const files: Record<string, Uint8Array> = {};
+      const map = new Map<string, string>();
+      const outcomes = new Map<string, string>();
+      await downloadMissingStaticAssets(
+        '<html><body><script>var x=new URL(a.href);</script><img src="/ger/capas/e-setup.jpg"></body></html>',
+        CORE, CORE, map, files, { outcomes }
+      );
+      expect(Object.keys(files).filter((n) => /(^|\/)a\.href$/.test(n))).toEqual([]);
+      expect(Object.keys(files).some((n) => n.endsWith('.html') && n !== 'CK.html')).toBe(false);
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
+});

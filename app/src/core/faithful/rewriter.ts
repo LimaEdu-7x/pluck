@@ -404,6 +404,7 @@ export function injectFetchInterceptor(
   // (o mapa já chega só com o que o próprio site pediu). Não comparar com o HTML reescrito: lá os externos
   // já viraram caminhos locais e o filtro antigo derrubava .glb, .riv, .wasm e texturas do shim.
   const mapObj: Record<string, string> = {};
+  const pageOrigin = (() => { try { return new URL(pageUrl).origin; } catch { return ''; } })();
   for (const [origUrl, targetZip] of urlToZipMap.entries()) {
     if (origUrl.startsWith('data:') || origUrl.startsWith('blob:') || isBrowserExtensionUrl(origUrl)) continue;
     const decoded = decodeHtmlEntities(origUrl);
@@ -414,6 +415,15 @@ export function injectFetchInterceptor(
     if (clean !== cleaned && !mapObj[clean]) {
       mapObj[clean] = rel;
     }
+    // Mesma origem da página: também pelo caminho (/ger/capas/x.jpg?v=4), porque o script da página às vezes
+    // monta URL relativa; o shim procura esta chave quando a URL chega relativa
+    try {
+      const u = new URL(cleaned, pageUrl || undefined);
+      if (pageOrigin && u.origin === pageOrigin) {
+        if (!mapObj[u.pathname + u.search]) mapObj[u.pathname + u.search] = rel;
+        if (!mapObj[u.pathname]) mapObj[u.pathname] = rel;
+      }
+    } catch {}
   }
 
   let head = doc.head;

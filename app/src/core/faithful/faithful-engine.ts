@@ -826,6 +826,7 @@ export function extractStaticAssetCandidates(
     }
     try {
       if (!isPlausibleResourceToken(raw)) continue;
+      if (isJsPropertyToken(raw)) continue;
       const fullUrl = new URL(raw, baseUrl).href;
       const parsed = new URL(fullUrl);
       if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
@@ -835,6 +836,13 @@ export function extractStaticAssetCandidates(
   }
 
   return [...new Set(validUrls)];
+}
+
+// Propriedade de objeto em JS (a.href, el.src) não é arquivo: "a.href" virava um download de página no ZIP
+const JS_PROPERTY_TAIL_RE = /\.(href|src|srcset|value|length|style|innerHTML|textContent|currentSrc|pathname|search|hash|origin|protocol|host|className|dataset)$/i;
+export function isJsPropertyToken(raw: string): boolean {
+  const path = raw.split(/[?#]/)[0];
+  return JS_PROPERTY_TAIL_RE.test(path);
 }
 
 // Token relativo com vírgula, espaço ou aspas não é caminho de arquivo (ex.: trecho de JS "i.href,location.href")
@@ -1037,6 +1045,12 @@ export async function downloadMissingStaticAssets(
       try {
         const resp = await fetch(item.url, { signal: AbortSignal.timeout(8000) });
         if (!resp.ok) { outcomes?.set(item.url, `http-${resp.status}`); continue; }
+        // Servidor de SPA responde a qualquer caminho com a página HTML: isso não é o recurso pedido
+        const contentType = resp.headers?.get?.('content-type') || '';
+        if (/text\/html/i.test(contentType) && !/\.html?$/i.test(item.zipPath)) {
+          outcomes?.set(item.url, 'html-em-vez-de-recurso');
+          continue;
+        }
 
         // [SSRF Guard] Valida URL final após eventuais redirecionamentos
         if (resp.url) {
