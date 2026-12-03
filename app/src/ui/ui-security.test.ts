@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { createBaixandoRow, createConfigItem } from './ui-helpers';
-import { cleanupResources, isSystemBrowserPage, setState, detectAndRenderExternalDomains, setScope, resetToInitialState, selectMode } from './sidepanel';
+import { cleanupResources, isSystemBrowserPage, setState, detectAndRenderExternalDomains, setScope, resetToInitialState, selectMode, applyLanguage } from './sidepanel';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -64,7 +64,7 @@ describe('Auditoria de Segurança MV3: CSP, Memória e Ciclo de Vida da Janela',
     const raw = fs.readFileSync(manifestPath, 'utf-8');
     const manifest = JSON.parse(raw);
 
-    expect(manifest.version).toBe('0.8.1');
+    expect(manifest.version).toBe('0.9.0');
     expect(manifest.content_security_policy).toBeDefined();
     expect(manifest.content_security_policy.extension_pages).toBeDefined();
 
@@ -324,6 +324,7 @@ describe('Auditoria de Segurança MV3: CSP, Memória e Ciclo de Vida da Janela',
         </div>
       `;
 
+      applyLanguage('pt');
       setScope('esta_pagina');
       selectMode('zip');
 

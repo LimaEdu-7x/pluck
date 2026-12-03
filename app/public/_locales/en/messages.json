@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "Pluck",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "100% local and secure web extractor and archiver.",
+    "description": "Extension description"
+  }
+}

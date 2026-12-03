@@ -15,6 +15,8 @@ describe('SPEC-v12 Partes 5 a 7: Gravação na Página Atual, Baixar Novamente e
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    localStorage.clear();
+    Object.defineProperty(navigator, 'language', { value: 'pt-BR', configurable: true });
     document.body.innerHTML = fullHtml;
     // Mock chrome APIs necessárias
     (globalThis as any).chrome = {

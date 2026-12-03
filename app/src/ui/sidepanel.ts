@@ -1,4 +1,14 @@
 import { formatFichaStamp } from './ui-helpers';
+import {
+  applyDomTranslations,
+  getLangPreference,
+  MODE_HELP_CONTENT,
+  resolveLang,
+  setLangPreference,
+  t,
+  type LangCode,
+  type LangPreference
+} from './i18n';
 import { validateUrl, isLocalhostPage, classifyTabAccess } from '../core/security/url-guard';
 import { pageHtmlModule } from '../modules';
 import { captureFaithfulSite } from '../core/faithful/faithful-engine';
@@ -16,6 +26,7 @@ export type UiScope = 'esta_pagina' | 'paginas_vinculadas' | 'site_inteiro';
 export type UiMode = 'zip' | 'html' | 'images';
 export type UiState =
   | 'inicio'
+  | 'ajuda'
   | 'opcoes'
   | 'rolando'
   | 'analisando'
@@ -31,6 +42,8 @@ export type UiState =
 
 // Estado reativo da UI v12
 let currentState: UiState = 'inicio';
+let currentLang: LangCode = resolveLang();
+let activeHelpMode: 'zip' | 'html' | 'site' | 'images' = 'zip';
 let currentScope: UiScope = 'esta_pagina';
 let currentMode: UiMode = 'zip'; // [DECISÃO DA v4/v12] Página Completa Fiel (ZIP) é o PADRÃO
 let captureMethod: 'automatic' | 'recording' = 'automatic'; // SPEC-v12: Automático vs Gravação
@@ -65,9 +78,43 @@ export function stopLiveCaptureTimer(): void {
   captureStartTimeMs = null;
 }
 let autoscrollOn = true;
-let scrollLimitChoice: '10' | '30' | 'unlimited' = '10';
+export type ScrollLimitChoice = '10' | '30' | 'unlimited';
+export const DEFAULT_SCROLL_LIMIT_CHOICE: ScrollLimitChoice = 'unlimited';
+let scrollLimitChoice: ScrollLimitChoice = DEFAULT_SCROLL_LIMIT_CHOICE;
+let infiniteScrollFallbackActive = false;
 
-export function setScrollLimitChoice(val: '10' | '30' | 'unlimited') {
+function syncInfiniteScrollWarningBanners(): void {
+  const ids = [
+    'scrollInfiniteWarning',
+    'downInfiniteWarning',
+    'prontoZipInfiniteWarning',
+    'prontoHtmlInfiniteWarning'
+  ];
+  const msg = t('infiniteScrollWarning', currentLang);
+  for (const id of ids) {
+    const el = document.getElementById(id);
+    if (el) {
+      el.textContent = msg;
+      el.style.display = infiniteScrollFallbackActive ? 'block' : 'none';
+    }
+  }
+}
+
+function updateScrollLimitBadges(): void {
+  const key =
+    scrollLimitChoice === '30'
+      ? 'scrollChoice30'
+      : scrollLimitChoice === 'unlimited'
+        ? 'scrollChoiceUnlimited'
+        : 'scrollChoice10';
+  const label = `${t('scrollBtnPrefix', currentLang)} ${t(key, currentLang)} →`;
+  const btnMain = document.getElementById('btnConfigScroll');
+  const btnSite = document.getElementById('btnSiteScrollOptions');
+  if (btnMain) btnMain.textContent = label;
+  if (btnSite) btnSite.textContent = label;
+}
+
+export function setScrollLimitChoice(val: ScrollLimitChoice) {
   scrollLimitChoice = val;
   const cards = [
     { el: document.getElementById('scrollCardScreens'), key: '10' },
@@ -103,6 +150,8 @@ export function setScrollLimitChoice(val: '10' | '30' | 'unlimited') {
     chip.setAttribute('aria-checked', isChipActive ? 'true' : 'false');
     (chip as HTMLElement).tabIndex = isChipActive ? 0 : -1;
   });
+
+  updateScrollLimitBadges();
 }
 
 export function getActiveAutoscrollOptions(): AutoscrollOptions {
@@ -757,10 +806,13 @@ export function setState(state: UiState, data?: any) {
     requestStopAndSaveRequested = false;
     isCapturePaused = false;
     isCaptureCancelled = false;
+    infiniteScrollFallbackActive = false;
   }
+  syncInfiniteScrollWarningBanners();
 
   const states: UiState[] = [
     'inicio',
+    'ajuda',
     'opcoes',
     'rolando',
     'analisando',
@@ -804,8 +856,14 @@ export function setState(state: UiState, data?: any) {
   if (state === 'inicio') {
     const oTitle = document.getElementById('originTitle');
     const oHeroSub = document.getElementById('originHeroSub');
-    if (oTitle) oTitle.textContent = 'Como deseja arquivar?';
-    if (oHeroSub) oHeroSub.textContent = 'Escolha o modo de captura para salvar esta página.';
+    if (oTitle) oTitle.textContent = t('heroTitle', currentLang);
+    if (oHeroSub) oHeroSub.textContent = t('heroSub', currentLang);
+  }
+
+  if (state === 'ajuda') {
+    const mode = (data?.mode as 'zip' | 'html' | 'site' | 'images') || activeHelpMode || 'zip';
+    activeHelpMode = mode;
+    renderModeHelp(mode);
   }
 
   if (state === 'opcoes') {
@@ -821,12 +879,12 @@ export function setState(state: UiState, data?: any) {
     if (subRolagem) subRolagem.style.display = sub === 'rolagem' ? 'flex' : 'none';
     if (detBadge) detBadge.style.display = sub === 'rolagem' ? 'block' : 'none';
     if (titleEl) {
-      titleEl.textContent = sub === 'site' ? 'Opções de Site inteiro' : (sub === 'midias' ? 'Filtros de mídias' : 'Rolagem infinita');
+      titleEl.textContent = sub === 'site' ? t('optionsSiteTitle', currentLang) : (sub === 'midias' ? t('optionsMediaTitle', currentLang) : t('optionsScrollTitle', currentLang));
     }
     if (subEl) {
       subEl.textContent = sub === 'site'
-        ? 'Defina até onde o Pluck segue os links internos do site.'
-        : (sub === 'midias' ? 'Escolha os tipos de arquivo e os limites do ZIP.' : 'Esta página carrega itens novos conforme você rola. Até onde o Pluck deve rolar?');
+        ? t('optionsSiteSub', currentLang)
+        : (sub === 'midias' ? t('optionsMediaSub', currentLang) : t('optionsScrollSub', currentLang));
     }
     const siteSubSw = document.getElementById('siteSubdomainsSwitch');
     if (siteSubSw) {
@@ -1517,16 +1575,16 @@ function renderFooterActions(_data?: any) {
 
     const label = document.createElement('span');
     if (captureMethod === 'recording') {
-      label.textContent = 'Iniciar gravação manual';
+      label.textContent = t('btnStartRecording', currentLang);
       btn.onclick = () => triggerStart(() => handleStartRecording());
     } else if (currentMode === 'html') {
-      label.textContent = 'Baixar HTML Autossuficiente';
+      label.textContent = t('btnDownloadHtml', currentLang);
       btn.onclick = () => triggerStart(() => handlePrimaryStart());
     } else if (currentMode === 'images') {
-      label.textContent = 'Baixar Galeria de Mídias';
+      label.textContent = t('btnDownloadMedia', currentLang);
       btn.onclick = () => triggerStart(() => handlePrimaryStart());
     } else {
-      label.textContent = 'Começar a arquivar';
+      label.textContent = t('btnStartArchiving', currentLang);
       btn.onclick = () => triggerStart(() => handlePrimaryStart());
     }
 
@@ -1618,7 +1676,7 @@ function renderFooterActions(_data?: any) {
     againInner.style.gap = '8px';
     againInner.appendChild(createTablerDownload());
     const againTxt = document.createElement('span');
-    againTxt.textContent = 'Baixar novamente';
+    againTxt.textContent = t('btnDownloadAgain', currentLang);
     againInner.appendChild(againTxt);
 
     btnAgain.appendChild(againInner);
@@ -1631,10 +1689,10 @@ function renderFooterActions(_data?: any) {
     btnBack.type = 'button';
     btnBack.className = 'btn-secondary btn-small';
     btnBack.id = 'btnBackToStart';
-    btnBack.setAttribute('aria-label', 'Voltar ao início (descarta o arquivo)');
+    btnBack.setAttribute('aria-label', t('btnBackToStart', currentLang));
     btnBack.appendChild(createTablerArrowLeft());
     const backTxt = document.createElement('span');
-    backTxt.textContent = 'Voltar ao início (descarta o arquivo)';
+    backTxt.textContent = t('btnBackToStart', currentLang);
     btnBack.appendChild(backTxt);
     btnBack.onclick = () => {
       resetToInitialState();
@@ -2256,6 +2314,8 @@ async function executeCaptureFlow() {
   requestStopAndSaveRequested = false;
   isCapturePaused = false;
   isCaptureCancelled = false;
+  infiniteScrollFallbackActive = false;
+  syncInfiniteScrollWarningBanners();
 
   const lockedTabId = currentTabId;
   const lockedTabUrl = currentTabUrl;
@@ -2383,7 +2443,7 @@ async function executeCaptureFlow() {
 }
 
 // Execução de autoscroll no DOM da aba ativa com métricas reais
-async function runRealAutoscrollInTab(
+export async function runRealAutoscrollInTab(
   tabId: number,
   customOpts?: AutoscrollOptions,
   startTime: number = Date.now(),
@@ -2430,6 +2490,9 @@ async function runRealAutoscrollInTab(
 
     let docHeight = Math.max(1000, initMetrics?.h || 1000);
     let currentY = 0;
+    const INFINITE_SCROLL_MIN_SCREENS = 10;
+    const INFINITE_SCROLL_GROWTH_THRESHOLD = 4;
+    let nearBottomGrowthCount = 0;
 
     while (
       (limitType === 'time' || currentY < docHeight) &&
@@ -2498,7 +2561,13 @@ async function runRealAutoscrollInTab(
           args: [currentY, step]
         });
 
-        if (metrics && metrics.totalH > docHeight) docHeight = metrics.totalH;
+        const wasNearBottom = currentY >= docHeight - viewportHeight;
+        if (metrics && metrics.totalH > docHeight) {
+          if (limitType === 'unlimited' && wasNearBottom) {
+            nearBottomGrowthCount++;
+          }
+          docHeight = metrics.totalH;
+        }
 
         setState('rolando', {
           currentY: Math.min(currentY, docHeight),
@@ -2507,6 +2576,17 @@ async function runRealAutoscrollInTab(
           intervalMs,
           imagesCount: metrics?.imgs || 0
         });
+
+        const screensNow = Math.floor(currentY / viewportHeight);
+        if (
+          limitType === 'unlimited' &&
+          nearBottomGrowthCount >= INFINITE_SCROLL_GROWTH_THRESHOLD &&
+          screensNow >= INFINITE_SCROLL_MIN_SCREENS
+        ) {
+          infiniteScrollFallbackActive = true;
+          syncInfiniteScrollWarningBanners();
+          break;
+        }
       } catch (stepErr) {
         // Ignora erro passageiro durante frames ocupados para não interromper a rolagem
       }
@@ -3660,21 +3740,182 @@ export async function updateActiveTab(tabOverride?: chrome.tabs.Tab) {
   }
 }
 
+function syncCheckboxVisual(input: HTMLInputElement | null, visualBox: Element | null): void {
+  if (!input || !visualBox) return;
+  const checked = !!input.checked;
+  visualBox.classList.toggle('checked', checked);
+  visualBox.setAttribute('aria-checked', checked ? 'true' : 'false');
+  const svgPath = visualBox.querySelector('svg path') as SVGGeometryElement | null;
+  if (svgPath && typeof svgPath.getTotalLength === 'function') {
+    try {
+      const len = Math.ceil(svgPath.getTotalLength());
+      if (len > 0) {
+        (visualBox as HTMLElement).style.setProperty('--check-len', String(len));
+      }
+    } catch {
+      // ignore in non-layout DOM
+    }
+  }
+}
+
+function renderModeHelp(mode: 'zip' | 'html' | 'site' | 'images'): void {
+  const content = MODE_HELP_CONTENT[currentLang][mode] || MODE_HELP_CONTENT[currentLang].zip;
+  const badgeEl = document.getElementById('helpViewBadge');
+  const titleEl = document.getElementById('helpViewTitle');
+  const capList = document.getElementById('helpCapturesList');
+  const notCapList = document.getElementById('helpNotCapturesList');
+  const limList = document.getElementById('helpLimitsList');
+
+  if (badgeEl) badgeEl.textContent = content.badge;
+  if (titleEl) titleEl.textContent = content.title;
+
+  const fillList = (ul: HTMLElement | null, items: string[]) => {
+    if (!ul) return;
+    ul.replaceChildren();
+    for (const item of items) {
+      const li = document.createElement('li');
+      li.textContent = item;
+      ul.appendChild(li);
+    }
+  };
+
+  fillList(capList, content.captures);
+  fillList(notCapList, content.doesNotCapture);
+  fillList(limList, content.limits);
+}
+
+export function applyLanguage(pref?: LangPreference): LangCode {
+  const chosenPref = pref ?? getLangPreference();
+  if (pref) {
+    setLangPreference(pref);
+  }
+  currentLang = resolveLang(chosenPref);
+  applyDomTranslations(currentLang);
+
+  const opts = document.querySelectorAll<HTMLElement>('#settingsPopover .settings-lang-opt');
+  opts.forEach((opt) => {
+    const isSel = opt.getAttribute('data-lang') === chosenPref;
+    opt.setAttribute('aria-checked', isSel ? 'true' : 'false');
+  });
+
+  if (currentState === 'ajuda') {
+    renderModeHelp(activeHelpMode);
+  }
+  updateScrollLimitBadges();
+  syncInfiniteScrollWarningBanners();
+  renderFooterActions();
+  return currentLang;
+}
+
 // --------------------------------------------------------------------------
 // INICIALIZAÇÃO DA INTERFACE
 // --------------------------------------------------------------------------
 export function initSidePanel() {
-  // [BUG 2] Fonte única de versão: lê manifest.json da extensão
+  // [BUG 2] Fonte única de versão: lê manifest.json da extensão (versão completa X.Y.Z)
   const brandTag = document.getElementById('brandTag');
   if (brandTag) {
-    let ver = '0.8.1';
+    let ver = '0.9.0';
     if (typeof chrome !== 'undefined' && chrome.runtime?.getManifest) {
       try {
         ver = chrome.runtime.getManifest()?.version || ver;
       } catch {}
     }
-    // versão na tela = MAIOR.MENOR do manifest (0.1 … 0.9, 1.0, 1.1 …)
-    brandTag.textContent = `v${ver.split('.').slice(0, 2).join('.')}`;
+    brandTag.textContent = ver.startsWith('v') ? ver : `v${ver}`;
+  }
+
+  // Aplica idioma salvo (Automático / Português / English)
+  applyLanguage(getLangPreference());
+
+  // Bind Engrenagem de Configurações (Idioma)
+  const btnSettings = document.getElementById('btnSettings');
+  const settingsPopover = document.getElementById('settingsPopover');
+  if (btnSettings && settingsPopover) {
+    const closeSettings = (returnFocus = false) => {
+      settingsPopover.hidden = true;
+      btnSettings.setAttribute('aria-expanded', 'false');
+      if (returnFocus) btnSettings.focus();
+    };
+    const openSettings = () => {
+      settingsPopover.hidden = false;
+      btnSettings.setAttribute('aria-expanded', 'true');
+      const activeOpt = settingsPopover.querySelector<HTMLElement>('.settings-lang-opt[aria-checked="true"]')
+        || settingsPopover.querySelector<HTMLElement>('.settings-lang-opt');
+      activeOpt?.focus();
+    };
+
+    btnSettings.onclick = (e) => {
+      e.stopPropagation();
+      if (settingsPopover.hidden) openSettings();
+      else closeSettings(false);
+    };
+
+    const langOpts = Array.from(settingsPopover.querySelectorAll<HTMLElement>('.settings-lang-opt'));
+    langOpts.forEach((opt, idx) => {
+      opt.onclick = (e) => {
+        e.stopPropagation();
+        const langAttr = opt.getAttribute('data-lang') as LangPreference | null;
+        if (langAttr === 'auto' || langAttr === 'pt' || langAttr === 'en') {
+          applyLanguage(langAttr);
+        }
+        closeSettings(true);
+      };
+      opt.onkeydown = (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeSettings(true);
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          langOpts[(idx + 1) % langOpts.length]?.focus();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          langOpts[(idx - 1 + langOpts.length) % langOpts.length]?.focus();
+        }
+      };
+    });
+
+    settingsPopover.onkeydown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeSettings(true);
+      }
+    };
+
+    document.addEventListener('click', (e) => {
+      if (!settingsPopover.hidden && !settingsPopover.contains(e.target as Node) && e.target !== btnSettings) {
+        closeSettings(false);
+      }
+    });
+  }
+
+  // Bind Botões ? de Ajuda por Modo (não altera a seleção atual)
+  const helpButtons: Array<{ id: string; mode: 'zip' | 'html' | 'site' | 'images' }> = [
+    { id: 'btnHelpZip', mode: 'zip' },
+    { id: 'btnHelpHtml', mode: 'html' },
+    { id: 'btnHelpSite', mode: 'site' },
+    { id: 'btnHelpImages', mode: 'images' }
+  ];
+  for (const hb of helpButtons) {
+    const btn = document.getElementById(hb.id);
+    if (btn) {
+      const openHelp = (e: Event) => {
+        e.stopPropagation();
+        setState('ajuda', { mode: hb.mode });
+      };
+      btn.onclick = openHelp;
+      btn.onkeydown = (e) => {
+        if (isActionKey(e)) {
+          e.preventDefault();
+          openHelp(e);
+        }
+      };
+    }
+  }
+
+  const btnBackFromHelp = document.getElementById('btnBackFromHelp');
+  if (btnBackFromHelp) {
+    btnBackFromHelp.onclick = () => {
+      setState('inicio');
+    };
   }
 
   // Bind Scope Tabs
@@ -3784,6 +4025,24 @@ export function initSidePanel() {
     };
   }
 
+  // Bind Botões de Opções de Rolagem (no Início e dentro de Opções de Site Inteiro)
+  for (const btnId of ['btnConfigScroll', 'btnSiteScrollOptions']) {
+    const btnScroll = document.getElementById(btnId);
+    if (btnScroll) {
+      const openScrollOpt = (e: Event) => {
+        e.stopPropagation();
+        setState('opcoes', { subview: 'rolagem' });
+      };
+      btnScroll.onclick = openScrollOpt;
+      btnScroll.onkeydown = (e) => {
+        if (isActionKey(e)) {
+          e.preventDefault();
+          openScrollOpt(e);
+        }
+      };
+    }
+  }
+
   // Bind Opções de Site Inteiro (Chips & Subdomínios)
   const sitePages = document.querySelectorAll('#sitePagesChips .chip-option');
   sitePages.forEach((c) => {
@@ -3854,13 +4113,8 @@ export function initSidePanel() {
     if (card && chk) {
       const updateVisual = () => {
         const checkIcon = card.querySelector('.custom-check');
-        if (chk.checked) {
-          card.classList.add('active');
-          checkIcon?.classList.add('checked');
-        } else {
-          card.classList.remove('active');
-          checkIcon?.classList.remove('checked');
-        }
+        card.classList.toggle('active', chk.checked);
+        syncCheckboxVisual(chk, checkIcon);
       };
 
       // O card é um <label> contendo o checkbox. O navegador já inverte nativamente o input
@@ -3869,6 +4123,15 @@ export function initSidePanel() {
       updateVisual();
     }
   });
+
+  // Bind Consent Checkbox (#consentCheck) com transição .t-check
+  const consentCheck = document.getElementById('consentCheck') as HTMLInputElement | null;
+  const consentVisual = document.getElementById('consentCheckVisual');
+  if (consentCheck && consentVisual) {
+    const syncConsent = () => syncCheckboxVisual(consentCheck, consentVisual);
+    consentCheck.addEventListener('change', syncConsent);
+    syncConsent();
+  }
 
   const mCounts = document.querySelectorAll('#mediaCountChips .chip-option');
   mCounts.forEach((c) => {
