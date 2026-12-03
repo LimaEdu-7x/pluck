@@ -78,9 +78,25 @@ export function stopLiveCaptureTimer(): void {
   captureStartTimeMs = null;
 }
 let autoscrollOn = true;
-let scrollLimitChoice: '10' | '30' | 'unlimited' = '10';
+export type ScrollLimitChoice = '10' | '30' | 'unlimited';
+export const DEFAULT_SCROLL_LIMIT_CHOICE: ScrollLimitChoice = '10';
+let scrollLimitChoice: ScrollLimitChoice = DEFAULT_SCROLL_LIMIT_CHOICE;
 
-export function setScrollLimitChoice(val: '10' | '30' | 'unlimited') {
+function updateScrollLimitBadges(): void {
+  const key =
+    scrollLimitChoice === '30'
+      ? 'scrollChoice30'
+      : scrollLimitChoice === 'unlimited'
+        ? 'scrollChoiceUnlimited'
+        : 'scrollChoice10';
+  const label = `${t('scrollBtnPrefix', currentLang)} ${t(key, currentLang)} →`;
+  const btnMain = document.getElementById('btnConfigScroll');
+  const btnSite = document.getElementById('btnSiteScrollOptions');
+  if (btnMain) btnMain.textContent = label;
+  if (btnSite) btnSite.textContent = label;
+}
+
+export function setScrollLimitChoice(val: ScrollLimitChoice) {
   scrollLimitChoice = val;
   const cards = [
     { el: document.getElementById('scrollCardScreens'), key: '10' },
@@ -116,6 +132,8 @@ export function setScrollLimitChoice(val: '10' | '30' | 'unlimited') {
     chip.setAttribute('aria-checked', isChipActive ? 'true' : 'false');
     (chip as HTMLElement).tabIndex = isChipActive ? 0 : -1;
   });
+
+  updateScrollLimitBadges();
 }
 
 export function getActiveAutoscrollOptions(): AutoscrollOptions {
@@ -2403,7 +2421,7 @@ async function executeCaptureFlow() {
 }
 
 // Execução de autoscroll no DOM da aba ativa com métricas reais
-async function runRealAutoscrollInTab(
+export async function runRealAutoscrollInTab(
   tabId: number,
   customOpts?: AutoscrollOptions,
   startTime: number = Date.now(),
@@ -3741,6 +3759,7 @@ export function applyLanguage(pref?: LangPreference): LangCode {
   if (currentState === 'ajuda') {
     renderModeHelp(activeHelpMode);
   }
+  updateScrollLimitBadges();
   renderFooterActions();
   return currentLang;
 }
@@ -3961,6 +3980,24 @@ export function initSidePanel() {
     btnSaveOpt.onclick = () => {
       setState('inicio');
     };
+  }
+
+  // Bind Botões de Opções de Rolagem (no Início e dentro de Opções de Site Inteiro)
+  for (const btnId of ['btnConfigScroll', 'btnSiteScrollOptions']) {
+    const btnScroll = document.getElementById(btnId);
+    if (btnScroll) {
+      const openScrollOpt = (e: Event) => {
+        e.stopPropagation();
+        setState('opcoes', { subview: 'rolagem' });
+      };
+      btnScroll.onclick = openScrollOpt;
+      btnScroll.onkeydown = (e) => {
+        if (isActionKey(e)) {
+          e.preventDefault();
+          openScrollOpt(e);
+        }
+      };
+    }
   }
 
   // Bind Opções de Site Inteiro (Chips & Subdomínios)

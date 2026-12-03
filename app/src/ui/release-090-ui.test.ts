@@ -1,7 +1,16 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { initSidePanel, resetToInitialState, selectMode, setState } from './sidepanel';
+import {
+  initSidePanel,
+  resetToInitialState,
+  selectMode,
+  setState,
+  DEFAULT_SCROLL_LIMIT_CHOICE,
+  getActiveAutoscrollOptions,
+  setScrollLimitChoice,
+  runRealAutoscrollInTab
+} from './sidepanel';
 import { generateExitWarningHtml } from './exit-warning';
 
 describe('Release 0.9.0 UI: Versão, i18n, Ajuda (?), Checkboxes e Aviso de Saída', () => {
@@ -213,6 +222,64 @@ describe('Release 0.9.0 UI: Versão, i18n, Ajuda (?), Checkboxes e Aviso de Saí
       expect(() => generateExitWarningHtml({ targetUrl: 'data:text/html,hi' })).toThrow();
       expect(() => generateExitWarningHtml({ targetUrl: 'file:///C:/test.html' })).toThrow();
       expect(() => generateExitWarningHtml({ targetUrl: '' })).toThrow();
+    });
+  });
+
+  describe('(6) Opções de rolagem acessíveis + Sem limite chega ao fim da página', () => {
+    it('botão de rolagem visível no início e em Opções de Site inteiro mostra escolha em PT/EN e abre subview-opcoes-rolagem', () => {
+      expect(DEFAULT_SCROLL_LIMIT_CHOICE).toBe('10');
+      setupDom('pt-BR');
+
+      const btnMain = document.getElementById('btnConfigScroll') as HTMLButtonElement;
+      const btnSite = document.getElementById('btnSiteScrollOptions') as HTMLButtonElement;
+      expect(btnMain).not.toBeNull();
+      expect(btnSite).not.toBeNull();
+      expect(btnMain.textContent).toBe('Rolagem: 10 telas →');
+
+      // Abre pelo teclado (Enter) e escolhe Sem limite
+      btnMain.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      expect(document.getElementById('view-opcoes')?.classList.contains('active')).toBe(true);
+      expect((document.getElementById('subview-opcoes-rolagem') as HTMLElement).style.display).toBe('flex');
+
+      const cardUnlimited = document.getElementById('scrollCardUnlimited') as HTMLElement;
+      cardUnlimited.click();
+      expect(btnMain.textContent).toBe('Rolagem: Sem limite →');
+      expect(btnSite.textContent).toBe('Rolagem: Sem limite →');
+
+      // Troca idioma para EN -> rótulo acompanha
+      (document.querySelector('#settingsPopover [data-lang="en"]') as HTMLButtonElement).click();
+      expect(btnMain.textContent).toBe('Scroll: Unlimited →');
+
+      setScrollLimitChoice(DEFAULT_SCROLL_LIMIT_CHOICE);
+    });
+
+    it('Sem limite faz runRealAutoscrollInTab rolar além de 10 telas (8000 px) até o fim da página (10000 px)', async () => {
+      setupDom('pt-BR');
+      const scrolledYs: number[] = [];
+      (globalThis as any).chrome.scripting = {
+        executeScript: vi.fn().mockImplementation(async ({ args }: any) => {
+          if (!args) {
+            return [{ result: { h: 10000, y: 0, imgs: 5 } }];
+          }
+          const targetY = args[0] as number;
+          scrolledYs.push(targetY);
+          return [{ result: { totalH: 10000, actualY: targetY, imgs: 5 } }];
+        })
+      };
+
+      // 1) Padrão (10 telas = 8000 px) para em 8000
+      setScrollLimitChoice('10');
+      await runRealAutoscrollInTab(10, { ...getActiveAutoscrollOptions(), intervalMs: 1 });
+      expect(Math.max(...scrolledYs)).toBe(8000);
+
+      // 2) Sem limite vai até 10000 px (fim da página)
+      scrolledYs.length = 0;
+      setScrollLimitChoice('unlimited');
+      expect(getActiveAutoscrollOptions().limitType).toBe('unlimited');
+      await runRealAutoscrollInTab(10, { ...getActiveAutoscrollOptions(), intervalMs: 1 });
+      expect(Math.max(...scrolledYs)).toBe(10000);
+
+      setScrollLimitChoice(DEFAULT_SCROLL_LIMIT_CHOICE);
     });
   });
 });

@@ -1657,6 +1657,17 @@ input[type="checkbox"]:focus-visible {
   font-weight: 700;
 }
 
+.capture-mode-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.scroll-limit-btn {
+  flex-shrink: 0;
+}
+
 .scroll-card-row {
   display: flex;
   align-items: flex-start;

@@ -160,7 +160,10 @@
 
         <!-- 2 Formas de Captura (SPEC-v12: Automático x Gravação manual com rádio exclusivo) -->
         <div class="capture-mode-container" role="radiogroup" aria-label="Forma de captura" data-i18n-aria="captureMethodLabel">
-          <h2 class="section-label" data-i18n="captureMethodLabel">FORMA DE CAPTURA</h2>
+          <div class="capture-mode-header-row">
+            <h2 class="section-label" data-i18n="captureMethodLabel">FORMA DE CAPTURA</h2>
+            <button type="button" class="mode-badge action-badge scroll-limit-btn" id="btnConfigScroll" aria-label="Configurar limite de rolagem" data-i18n-aria="scrollConfigAria">Rolagem: 10 telas →</button>
+          </div>
           
           <div class="capture-option-row selected" id="optAutoRow" tabindex="0" role="radio" aria-checked="true">
             <div class="radio-circle active" id="autoRadioCircle"><div class="radio-dot"></div></div>
@@ -255,6 +258,13 @@
               <span class="switch-knob"></span>
             </div>
           </div>
+
+          <div class="card options-card toggle-card">
+            <div class="toggle-texts">
+              <span class="act-title" data-i18n="scrollSiteRowTitle">Limite de rolagem por página</span>
+            </div>
+            <button type="button" class="mode-badge action-badge scroll-limit-btn" id="btnSiteScrollOptions" aria-label="Configurar limite de rolagem" data-i18n-aria="scrollConfigAria">Rolagem: 10 telas →</button>
+          </div>
         </div>
 
         <!-- 2.2 Subview Opções de Mídias -->
@@ -340,11 +350,11 @@
               <div class="scroll-card-row">
                 <div class="radio-circle active"><div class="radio-dot"></div></div>
                 <div>
-                  <div class="act-title">Rolar até 10 telas</div>
-                  <div class="desc-text">Ideal para a maioria dos sites, cobrindo os posts e seções principais.</div>
+                  <div class="act-title" data-i18n="scrollCard10Title">Rolar até 10 telas</div>
+                  <div class="desc-text" data-i18n="scrollCard10Desc">Ideal para a maioria dos sites, cobrindo os posts e seções principais.</div>
                 </div>
               </div>
-              <span class="badge badge-subtle">PADRÃO</span>
+              <span class="badge badge-subtle" data-i18n="modeZipBadge">PADRÃO</span>
             </div>
           </div>
 
@@ -352,8 +362,8 @@
             <div class="scroll-card-row">
               <div class="radio-circle"></div>
               <div>
-                <div class="act-title">Rolar por tempo (30 segundos)</div>
-                <div class="desc-text">Continua rolando por 30 segundos e depois inicia o salvamento.</div>
+                <div class="act-title" data-i18n="scrollCard30Title">Rolar por tempo (30 segundos)</div>
+                <div class="desc-text" data-i18n="scrollCard30Desc">Continua rolando por 30 segundos e depois inicia o salvamento.</div>
               </div>
             </div>
           </div>
@@ -362,8 +372,8 @@
             <div class="scroll-card-row">
               <div class="radio-circle"></div>
               <div>
-                <div class="act-title">Sem limite (até o fim)</div>
-                <div class="desc-text">Rola até não haver mais conteúdo novo ou até você clicar em Parar.</div>
+                <div class="act-title" data-i18n="scrollCardUnlimTitle">Sem limite (até o fim)</div>
+                <div class="desc-text" data-i18n="scrollCardUnlimDesc">Rola até não haver mais conteúdo novo ou até você clicar em Parar.</div>
               </div>
             </div>
           </div>
