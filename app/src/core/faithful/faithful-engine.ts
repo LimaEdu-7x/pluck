@@ -437,6 +437,8 @@ export async function captureFaithfulSite(
 
     // 7. Processa e adiciona recursos ao ZIP
     resolveZipCollisions(urlToZipMap, files);
+    // CSS já reescrito no passo 7 não pode ser reescrito de novo no 7.1 (reescrita dupla gerava https://fonts.googleapis.com/fonts.gstatic...)
+    const cssRewrittenHere = new Set<string>();
     for (const res of capturedResources) {
       const isHtml = res.mimeType.includes('html') || res.url.endsWith('.html');
       const isEmpty = typeof res.data === 'string' ? res.data.length === 0 : res.data.byteLength === 0;
@@ -461,6 +463,7 @@ export async function captureFaithfulSite(
         if (res.mimeType.includes('css') || zipPath.endsWith('.css')) {
           const rewrittenCss = rewriteCssContent(res.data, res.url, zipPath, urlToZipMap);
           dataBytes = new TextEncoder().encode(rewrittenCss);
+          cssRewrittenHere.add(zipPath);
         } else if (res.mimeType.includes('javascript') || zipPath.endsWith('.js') || zipPath.endsWith('.mjs')) {
           const rewrittenJs = rewriteJsContent(res.data, zipPath, urlToZipMap);
           dataBytes = new TextEncoder().encode(rewrittenJs);
@@ -516,7 +519,7 @@ export async function captureFaithfulSite(
     // 7.1 Reescreve todos os arquivos CSS presentes em files (incluindo os baixados via crawler)
     // para garantir que referências a fontes (.woff2), SVGs e imagens de fundo apontem para caminhos relativos locais
     for (const zipPath of Object.keys(files)) {
-      if (zipPath.endsWith('.css')) {
+      if (zipPath.endsWith('.css') && !cssRewrittenHere.has(zipPath)) {
         let originalCssUrl = '';
         for (const [rawUrl, tz] of urlToZipMap.entries()) {
           if (tz === zipPath) {
@@ -565,13 +568,8 @@ export async function captureFaithfulSite(
       urlToZipMap.delete(u);
       prunedUnwritten++;
     }
-    // 8.1. Grava urlmap.json com todas as URLs capturadas pelo CDP higienizadas (FIEL-04)
-    // Só entram URLs da própria cópia: mesma origem da página, ou citadas no HTML/CSS capturado (B4 b)
-    const referencedText = Object.entries(files)
-      .filter(([name]) => /\.(html?|css)$/i.test(name))
-      .map(([, bytes]) => decodeHtmlEntities(new TextDecoder().decode(bytes)))
-      .join('\n');
-    const pageOrigin = (() => { try { return new URL(pageUrl).origin; } catch { return ''; } })();
+    // 8.1. Grava urlmap.json com as URLs que a própria página pediu (CDP) e que foram gravadas no ZIP (FIEL-04).
+    // O critério antigo "citada no HTML já reescrito" derrubava .glb/.riv/.wasm/texturas carregados por JS.
     const urlMapJsonObj: Record<string, string> = {};
     let skippedAssets = prunedUnwritten;
     for (const [rawUrl, targetZip] of urlToZipMap.entries()) {
@@ -582,9 +580,6 @@ export async function captureFaithfulSite(
       if (!files[targetZip]) { skippedAssets++; continue; }
       const decoded = decodeHtmlEntities(rawUrl);
       const cleanUrl = sanitizeUrlForStorage(decoded, pageUrl);
-      let sameOrigin = false;
-      try { sameOrigin = new URL(cleanUrl, pageUrl).origin === pageOrigin; } catch {}
-      if (!sameOrigin && !referencedText.includes(cleanUrl) && !referencedText.includes(decoded)) continue;
       urlMapJsonObj[cleanUrl] = targetZip;
     }
     const urlMapBytes = new TextEncoder().encode(JSON.stringify(urlMapJsonObj, null, 2));

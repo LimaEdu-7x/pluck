@@ -104,4 +104,15 @@ describe('DOM Serializer & SPA Skeleton Detector', () => {
     expect(html).not.toContain('data-pluck-canvas-img');
     expect(html).toContain('<canvas');
   });
+
+  it('regressao: script e style inline saem sem escape (&& e > continuam validos)', () => {
+    document.body.innerHTML = '<script>if (a && b < c) { x = d > e; }</script><style>a > b { color: red; }</style><p>A &amp; B</p>';
+    const html = serializeLiveDom(document.body);
+    expect(html).toContain('<script>if (a && b < c) { x = d > e; }</script>');
+    expect(html).toContain('<style>a > b { color: red; }</style>');
+    expect(html).not.toContain('&amp;&amp;');
+    expect(html).not.toContain('&lt;');
+    // texto comum continua escapado
+    expect(html).toContain('<p>A &amp; B</p>');
+  });
 });

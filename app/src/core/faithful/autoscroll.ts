@@ -175,7 +175,8 @@ export async function performAutoscroll(
   clickSafeInteractiveElements();
 
   // Retorna ao topo e aguarda acomodação visual completa para reativar animações de entrada do hero
-  const settleDelayMs = options.settleDelayMs !== undefined ? options.settleDelayMs : 300;
+  // 300 ms era pouco: a régua e o hero (GSAP/Lenis) ainda estavam no meio da volta e a captura gravava o estado intermediário
+  const settleDelayMs = options.settleDelayMs !== undefined ? options.settleDelayMs : 1500;
   const returnBehavior = options.returnBehavior || 'instant';
   if (typeof window !== 'undefined') {
     try {

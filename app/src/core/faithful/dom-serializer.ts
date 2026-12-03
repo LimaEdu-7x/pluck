@@ -110,8 +110,12 @@ export function serializeLiveDom(
 
   function serializeNode(node: Node): string {
     switch (node.nodeType) {
-      case Node.TEXT_NODE:
+      case Node.TEXT_NODE: {
+        // script e style são RAWTEXT no HTML: escapar aqui grava &amp;&amp; literal e quebra o JS/CSS
+        const parentTag = node.parentNode && (node.parentNode as Element).tagName;
+        if (parentTag && /^(script|style)$/i.test(parentTag)) return node.nodeValue || '';
         return escapeHtml(node.nodeValue || '');
+      }
 
       case Node.COMMENT_NODE:
         return `<!--${node.nodeValue || ''}-->`;

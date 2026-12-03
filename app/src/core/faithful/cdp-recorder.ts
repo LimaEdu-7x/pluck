@@ -9,6 +9,13 @@ export const MAX_CDP_BYTES = 150 * 1024 * 1024; // 150 MB
 const SENSITIVE_PATH_REGEX =
   /(\/api\/|\/auth\/|\/token\/|\/oauth\/|\/user\/|\/session\/|\/account\/|\/graphql|\/me(\/|$|\?)|login|logout)/i;
 
+// Resposta HTML pedida por fetch/XHR/script (não é navegação de documento) é quase sempre o fallback
+// do servidor de SPA: ex. fetch(a.href) virava um arquivo "a.href" com 263 KB de página no ZIP.
+export function isSpaFallbackHtml(mimeType: string, resourceType?: string): boolean {
+  if (!(mimeType || '').toLowerCase().includes('html')) return false;
+  return !!resourceType && resourceType !== 'Document';
+}
+
 // [FIEL-04] Detecta se um recurso refere-se a dados de API autenticada ou JSON confidencial
 export function isSensitiveResource(url: string, mimeType: string): boolean {
   if (!url) return false;
@@ -55,6 +62,7 @@ export interface PendingCdpResponse {
   requestId: string;
   url: string;
   mimeType: string;
+  resourceType?: string;
   status: number;
   headers?: Record<string, string>;
   isFinished: boolean;
@@ -130,6 +138,7 @@ export class CdpNetworkRecorder {
           requestId,
           url: response.url,
           mimeType: response.mimeType || 'application/octet-stream',
+          resourceType: params.type,
           status: response.status,
           headers: response.headers,
           isFinished: false,
@@ -227,6 +236,8 @@ export class CdpNetworkRecorder {
       if (isSensitiveResource(req.url, req.mimeType)) {
         continue;
       }
+      // Fallback HTML de SPA pedido por script não é recurso da página
+      if (isSpaFallbackHtml(req.mimeType, req.resourceType)) continue;
 
       // [FIEL-06] Teto global de contagem e bytes
       if (results.length >= MAX_CDP_RESOURCES || totalBytesSoFar >= byteCap) {
@@ -295,6 +306,7 @@ export class CdpNetworkRecorder {
         for (const res of resources) {
           if (!res.url || res.url.startsWith('data:') || collectedUrls.has(res.url)) continue;
           if (isSensitiveResource(res.url, res.mimeType)) continue;
+          if (isSpaFallbackHtml(res.mimeType, res.type)) continue;
           if (results.length >= MAX_CDP_RESOURCES || totalBytesSoFar >= byteCap) break;
 
           try {

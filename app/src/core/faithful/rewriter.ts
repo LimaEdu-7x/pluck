@@ -42,7 +42,11 @@ export function mapUrlToZipPath(urlStrRaw: string, basePageUrl: string): string 
     // Se o pathname não tem extensão e é uma página/rota, adiciona .html ou extensão correta baseada na URL
     const hasExtension = /\.[a-zA-Z0-9]{1,8}$/.test(cleanPath);
     if (!hasExtension) {
-      if (url.hostname.includes('typekit') || url.pathname.includes('/af/') || url.searchParams.has('fvd')) {
+      // Script/CSS com versão no caminho (beacon.min.js/vce701823e...): o tipo vem do segmento de pasta, não vira .html
+      const typeDir = cleanPath.endsWith('/') ? null : url.pathname.match(/\.(m?js|css)\//i);
+      if (typeDir) {
+        cleanPath += typeDir[1].toLowerCase() === 'css' ? '.css' : '.js';
+      } else if (url.hostname.includes('typekit') || url.pathname.includes('/af/') || url.searchParams.has('fvd')) {
         cleanPath += '.woff2';
       } else if (
         url.pathname.includes('/ss/') ||
@@ -218,6 +222,8 @@ export function normalizeImages(
         img.setAttribute('src', getRelativePath(currentZipPath, targetZip));
       } else if (src.startsWith('http://') || src.startsWith('https://') || src.startsWith('//')) {
         img.setAttribute('src', BLOCKED_IMAGE_DATA);
+      } else if (pageUrl) {
+        img.setAttribute('src', resolvedUrl); // relativo sem arquivo gravado: URL absoluta do próprio site
       }
     }
 
@@ -282,6 +288,10 @@ export function normalizeImages(
         urlToZipMap.get(cleanUrl);
       if (targetZip) {
         srcEl.setAttribute('src', getRelativePath(currentZipPath, targetZip));
+      } else if (/^(https?:)?\/\//i.test(src)) {
+        srcEl.setAttribute('src', BLOCKED_IMAGE_DATA);
+      } else if (pageUrl) {
+        srcEl.setAttribute('src', resolvedUrl);
       }
     }
     const srcset = srcEl.getAttribute('srcset');
@@ -386,17 +396,14 @@ export function injectFetchInterceptor(
   urlToZipMap: Map<string, string>,
   pageUrl = ''
 ): void {
-  // Mesmo filtro do urlmap.json (B4): sem extensão do navegador, sem token, e só o que é da página ou citado no HTML
-  const pageOrigin = (() => { try { return new URL(pageUrl).origin; } catch { return ''; } })();
-  const referenced = decodeHtmlEntities(doc.documentElement ? doc.documentElement.outerHTML : '');
+  // Mesmo critério do urlmap.json: sem extensão do navegador, sem token. Só entra o que foi gravado no ZIP
+  // (o mapa já chega só com o que o próprio site pediu). Não comparar com o HTML reescrito: lá os externos
+  // já viraram caminhos locais e o filtro antigo derrubava .glb, .riv, .wasm e texturas do shim.
   const mapObj: Record<string, string> = {};
   for (const [origUrl, targetZip] of urlToZipMap.entries()) {
     if (origUrl.startsWith('data:') || origUrl.startsWith('blob:') || isBrowserExtensionUrl(origUrl)) continue;
     const decoded = decodeHtmlEntities(origUrl);
     const cleaned = cleanUrlTokens(decoded, pageUrl || undefined);
-    let sameOrigin = false;
-    try { sameOrigin = new URL(cleaned, pageUrl || undefined).origin === pageOrigin; } catch {}
-    if (!sameOrigin && !referenced.includes(cleaned) && !referenced.includes(decoded)) continue;
     const rel = getRelativePath(currentZipPath, targetZip);
     mapObj[cleaned] = rel;
     const clean = cleaned.split('?')[0];
@@ -647,8 +654,9 @@ export function rewriteHtmlDocument(
     glWraps[i].innerHTML = '';
   }
 
-  // Reescreve <img>, <video>, <audio>, <source>
-  const mediaElements = doc.querySelectorAll('img[src], video[src], audio[src], source[src]');
+  // Reescreve <video> e <audio>. <img> e <source> já são tratados por normalizeImages: reprocessar aqui
+  // resolvia o caminho local de novo contra a página (https://site/_external/... bloqueado pela CSP)
+  const mediaElements = doc.querySelectorAll('video[src], audio[src]');
   for (let i = 0; i < mediaElements.length; i++) {
     const el = mediaElements[i];
     const src = el.getAttribute('src');

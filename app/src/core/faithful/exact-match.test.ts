@@ -31,7 +31,8 @@ describe('fallback de referencia só por caminho exato (nunca por nome de arquiv
       ]
     } as any);
 
-    const idx = TEXT(r.files['index.html']);
+    // O shim (URL_MAP) lista URLs exatas capturadas; o que importa é o HTML e o CSS, sem fallback por nome
+    const idx = TEXT(r.files['index.html']).replace(/<script id="__pluck_replay_shim__">[\s\S]*?<\/script>/, '');
     const cssOut = TEXT(r.files['css/main.css']);
 
     // sem correspondência exata: a URL absoluta do próprio site, não o arquivo do outro site
