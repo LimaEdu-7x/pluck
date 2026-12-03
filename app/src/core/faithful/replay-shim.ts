@@ -80,8 +80,14 @@ export function generateReplayShim(urlMap: Record<string, string>): string {
       return null;
     }
 
-    // Se já é relativo ou aponta para localhost / 127.0.0.1, permite
+    // Relativo (ex.: script da página faz img.src = "ger/capas/e-setup.jpg?v=4"): resolve contra a cópia e
+    // usa o arquivo gravado quando o caminho do site original existe no mapa (antes voltava cru e dava 404)
     if (!urlStr.startsWith('http://') && !urlStr.startsWith('https://') && !urlStr.startsWith('//')) {
+      try {
+        const rel = new URL(urlStr, window.location.href);
+        const hit = URL_MAP[rel.pathname + rel.search] || URL_MAP[rel.pathname];
+        if (hit) return hit;
+      } catch {}
       return urlStr;
     }
 
@@ -94,7 +100,7 @@ export function generateReplayShim(urlMap: Record<string, string>): string {
       const parsed = new URL(fullUrl, window.location.href);
       // Mesma origem local (127.0.0.1 / localhost)
       if (parsed.origin === window.location.origin) {
-        return rawUrl;
+        return URL_MAP[parsed.pathname + parsed.search] || URL_MAP[parsed.pathname] || rawUrl;
       }
 
       // 1. Procura URL exata no mapa
@@ -342,6 +348,31 @@ export function generateReplayShim(urlMap: Record<string, string>): string {
       return true;
     };
   }
+
+  // 5b. innerHTML e insertAdjacentHTML: o parser busca <img src> sem passar pelos hooks de src/setAttribute.
+  // Ex.: script da página monta <img src="ger/capas/e-setup.jpg?v=4"> com innerHTML e pedia /ger/... (404).
+  // Só reescreve src RELATIVO que existe no mapa, antes do HTML entrar na página; URL externa segue pela CSP.
+  function rewriteMarkupSrc(html) {
+    if (typeof html !== 'string' || html.indexOf('src') === -1) return html;
+    return html.replace(/(\\ssrc\\s*=\\s*)(["'])([^"'#]*)\\2/gi, function(m, pre, q, val) {
+      if (!val || /^([a-z][a-z0-9+.-]*:|\\/\\/|#)/i.test(val)) return m;
+      const r = resolveUrl(val);
+      return typeof r === 'string' && r !== val ? pre + q + r + q : m;
+    });
+  }
+  const innerHtmlDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+  if (innerHtmlDesc && innerHtmlDesc.set) {
+    Object.defineProperty(Element.prototype, 'innerHTML', {
+      configurable: true,
+      enumerable: innerHtmlDesc.enumerable,
+      get: innerHtmlDesc.get,
+      set: function(v) { return innerHtmlDesc.set.call(this, rewriteMarkupSrc(String(v))); }
+    });
+  }
+  const origInsertAdjacentHTML = Element.prototype.insertAdjacentHTML;
+  Element.prototype.insertAdjacentHTML = function(pos, html) {
+    return origInsertAdjacentHTML.call(this, pos, rewriteMarkupSrc(String(html)));
+  };
 
   // 6. Intercepta setAttribute em Element
   const origSetAttribute = Element.prototype.setAttribute;

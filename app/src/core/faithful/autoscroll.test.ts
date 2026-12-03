@@ -107,26 +107,40 @@ describe('Autoscroll Fiel: Rolagem Passo a Passo e Disparo de Eventos', () => {
     expect(result.totalScrolled).toBeLessThan(2000);
   });
 
-  it('detecta rolagem infinita quando a altura do documento expande dinamicamente', async () => {
+  it('detecta rolagem infinita quando a altura cresce perto do fim (sem limite, após 10 telas)', async () => {
+    // Site de rolagem infinita: só cresce quando o leitor chega perto do fim
     let simulatedHeight = 2000;
-    let callCount = 0;
-
+    let lastY = 0;
     const result = await performAutoscroll({
       step: 400,
-      intervalMs: 10,
+      intervalMs: 1,
       initialHeight: 2000,
       viewportHeight: 800,
-      maxScreens: 5,
+      settleDelayMs: 0,
+      onProgress: (y) => { lastY = y; },
       getHeight: () => {
-        callCount++;
-        if (callCount >= 2) {
-          simulatedHeight += 1200;
-        }
+        if (lastY >= simulatedHeight - 800) simulatedHeight += 1200;
         return simulatedHeight;
       }
     });
 
-    expect(result.isInfiniteScrollDetected).toBe(true);
+    expect(result.infiniteScrollStopped).toBe(true);
+    expect(result.screensScrolled).toBeGreaterThanOrEqual(10);
     expect(result.finalHeight).toBeGreaterThan(2000);
   });
+
+  it('página longa e finita vai até o fim real, sem aviso de rolagem infinita', async () => {
+    const result = await performAutoscroll({
+      step: 400,
+      intervalMs: 1,
+      initialHeight: 6000,
+      viewportHeight: 800,
+      settleDelayMs: 0,
+      getHeight: () => 6000
+    });
+
+    expect(result.infiniteScrollStopped).toBe(false);
+    expect(result.totalScrolled).toBeGreaterThanOrEqual(6000);
+  });
+
 });

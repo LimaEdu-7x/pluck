@@ -5,10 +5,11 @@ import { rewriteHtmlDocument } from './rewriter';
 const PAGE = 'https://site.exemplo.com/';
 
 describe('links de navegação sem arquivo gravado', () => {
-  it('página interna não capturada no modo Esta página mantém a URL absoluta (não o fallback)', () => {
+  it('página interna não capturada vai para o aviso de saída (não o fallback)', () => {
     const html = `<html><body><a href="/sobre">Sobre</a></body></html>`;
     const out = rewriteHtmlDocument(html, PAGE, 'index.html', new Map(), true);
-    expect(out).toContain('href="https://site.exemplo.com/sobre"');
+    // Página fora do ZIP passa pelo aviso de saída (_saida/), nunca pelo fallback
+    expect(out).toMatch(/href="_saida\/[0-9a-f]{8}\.html"/);
     expect(out).not.toContain('href="offline-fallback.html"');
     expect(out).not.toContain('data-pluck-uncaptured="true"');
   });
@@ -21,10 +22,12 @@ describe('links de navegação sem arquivo gravado', () => {
     expect(out).not.toContain('href="offline-fallback.html"');
   });
 
-  it('domínio externo sem arquivo (GitHub, como no print) mantém a URL absoluta', () => {
+  it('domínio externo sem arquivo (GitHub, como no print) vai para o aviso de saída', () => {
     const html = `<html><body><a href="https://github.com/pbakaus/impeccable">GitHub</a></body></html>`;
-    const out = rewriteHtmlDocument(html, PAGE, 'index.html', new Map());
-    expect(out).toContain('href="https://github.com/pbakaus/impeccable"');
+    const exits = new Map<string, string>();
+    const out = rewriteHtmlDocument(html, PAGE, 'index.html', new Map(), false, false, exits);
+    expect(out).toMatch(/href="_saida\/[0-9a-f]{8}\.html"/);
+    expect([...exits.values()].join('\n')).toContain('https://github.com/pbakaus/impeccable');
     expect(out).not.toContain('href="offline-fallback.html"');
   });
 });

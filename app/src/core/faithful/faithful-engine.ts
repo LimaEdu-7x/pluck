@@ -41,6 +41,8 @@ export async function captureFaithfulSite(
 
   let recorder: CdpNetworkRecorder | null = null;
   const files: Record<string, Uint8Array> = {};
+  // Avisos de saída (links para fora do ZIP), gravados em _saida/ no fim
+  const exitPages = new Map<string, string>();
   const urlToZipMap = new Map<string, string>();
   let totalBytes = 0;
   let brokenImagesCount = 0;
@@ -83,6 +85,7 @@ export async function captureFaithfulSite(
     });
 
     // 2. Executa autoscroll se habilitado
+    let autoscrollInfinite = false;
     if (autoscrollEnabled && !guard?.reason) {
       const scrollOpts = {
         step: 400,
@@ -92,7 +95,7 @@ export async function captureFaithfulSite(
 
       // A rolagem roda dentro da página: o progresso só existe ao terminar. Emite o valor real
       // (px rolados de fato sobre a altura da página), nunca um percentual fixo.
-      let scrollResult: { totalScrolled?: number; finalHeight?: number } | null = null;
+      let scrollResult: { totalScrolled?: number; finalHeight?: number; infiniteScrollStopped?: boolean } | null = null;
       if (tabId && typeof chrome !== 'undefined' && chrome.scripting) {
         try {
           const [injected] = await chrome.scripting.executeScript({
@@ -111,6 +114,7 @@ export async function captureFaithfulSite(
           }
         }
       }
+      if (scrollResult?.infiniteScrollStopped) autoscrollInfinite = true;
       if (options.onProgress && scrollResult && typeof scrollResult.totalScrolled === 'number') {
         const scrolled = scrollResult.totalScrolled;
         const height = Math.max(scrollResult.finalHeight || 0, scrolled);
@@ -417,7 +421,8 @@ export async function captureFaithfulSite(
               actualSubPageZip,
               urlToZipMap,
               false,
-              isHeavySpa(res.url || next.url, subHtml)
+              isHeavySpa(res.url || next.url, subHtml),
+              exitPages
             );
             const encodedSub = new TextEncoder().encode(rewrittenSubHtml);
             files[actualSubPageZip] = encodedSub;
@@ -550,7 +555,8 @@ export async function captureFaithfulSite(
       'index.html',
       urlToZipMap,
       isSinglePage,
-      disableAppScripts
+      disableAppScripts,
+      exitPages
     );
     const mainHtmlBytes = new TextEncoder().encode(rewrittenMainHtml);
     files['index.html'] = mainHtmlBytes;
@@ -561,6 +567,11 @@ export async function captureFaithfulSite(
     const fallbackBytes = new TextEncoder().encode(fallbackHtml);
     files['offline-fallback.html'] = fallbackBytes;
     totalBytes += fallbackBytes.byteLength;
+    for (const [exitPath, exitHtml] of exitPages) {
+      const exitBytes = new TextEncoder().encode(exitHtml);
+      files[exitPath] = exitBytes;
+      totalBytes += exitBytes.byteLength;
+    }
 
     for (const [u, z] of [...urlToZipMap]) {
       if (files[z]) continue;
@@ -609,6 +620,7 @@ export async function captureFaithfulSite(
       warnings.totalPages = 1 + attemptedSubpages;
     }
     if (networkLost) warnings.networkLost = true;
+    if (autoscrollInfinite) warnings.infiniteScroll = true;
     const missing = collectMissing(outcomes, urlToZipMap, files, pageUrl);
     if (missing.length) warnings.missing = missing;
 
@@ -814,6 +826,7 @@ export function extractStaticAssetCandidates(
     }
     try {
       if (!isPlausibleResourceToken(raw)) continue;
+      if (isJsPropertyToken(raw)) continue;
       const fullUrl = new URL(raw, baseUrl).href;
       const parsed = new URL(fullUrl);
       if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
@@ -823,6 +836,13 @@ export function extractStaticAssetCandidates(
   }
 
   return [...new Set(validUrls)];
+}
+
+// Propriedade de objeto em JS (a.href, el.src) não é arquivo: "a.href" virava um download de página no ZIP
+const JS_PROPERTY_TAIL_RE = /\.(href|src|srcset|value|length|style|innerHTML|textContent|currentSrc|pathname|search|hash|origin|protocol|host|className|dataset)$/i;
+export function isJsPropertyToken(raw: string): boolean {
+  const path = raw.split(/[?#]/)[0];
+  return JS_PROPERTY_TAIL_RE.test(path);
 }
 
 // Token relativo com vírgula, espaço ou aspas não é caminho de arquivo (ex.: trecho de JS "i.href,location.href")
@@ -1025,6 +1045,12 @@ export async function downloadMissingStaticAssets(
       try {
         const resp = await fetch(item.url, { signal: AbortSignal.timeout(8000) });
         if (!resp.ok) { outcomes?.set(item.url, `http-${resp.status}`); continue; }
+        // Servidor de SPA responde a qualquer caminho com a página HTML: isso não é o recurso pedido
+        const contentType = resp.headers?.get?.('content-type') || '';
+        if (/text\/html/i.test(contentType) && !/\.html?$/i.test(item.zipPath)) {
+          outcomes?.set(item.url, 'html-em-vez-de-recurso');
+          continue;
+        }
 
         // [SSRF Guard] Valida URL final após eventuais redirecionamentos
         if (resp.url) {

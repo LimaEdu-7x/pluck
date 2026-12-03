@@ -2,6 +2,10 @@ import { safePath } from '../security/safe-path';
 import { generateReplayShim } from './replay-shim';
 import { isLocalhostPage, isPrivateIpOrHost } from '../security/url-guard';
 import { cleanFormValues, cleanAllElementUrlTokens, cleanUrlTokens, isBrowserExtensionUrl, decodeHtmlEntities } from '../security/privacy-cleaner';
+import { generateExitWarningHtml, type ExitWarningLang } from '../../ui/exit-warning';
+
+// Pasta do ZIP com os avisos de saída (um HTML por destino externo)
+export const EXIT_WARNING_DIR = '_saida';
 
 export const BLOCKED_IMAGE_DATA =
   'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
@@ -400,6 +404,7 @@ export function injectFetchInterceptor(
   // (o mapa já chega só com o que o próprio site pediu). Não comparar com o HTML reescrito: lá os externos
   // já viraram caminhos locais e o filtro antigo derrubava .glb, .riv, .wasm e texturas do shim.
   const mapObj: Record<string, string> = {};
+  const pageOrigin = (() => { try { return new URL(pageUrl).origin; } catch { return ''; } })();
   for (const [origUrl, targetZip] of urlToZipMap.entries()) {
     if (origUrl.startsWith('data:') || origUrl.startsWith('blob:') || isBrowserExtensionUrl(origUrl)) continue;
     const decoded = decodeHtmlEntities(origUrl);
@@ -410,6 +415,15 @@ export function injectFetchInterceptor(
     if (clean !== cleaned && !mapObj[clean]) {
       mapObj[clean] = rel;
     }
+    // Mesma origem da página: também pelo caminho (/ger/capas/x.jpg?v=4), porque o script da página às vezes
+    // monta URL relativa; o shim procura esta chave quando a URL chega relativa
+    try {
+      const u = new URL(cleaned, pageUrl || undefined);
+      if (pageOrigin && u.origin === pageOrigin) {
+        if (!mapObj[u.pathname + u.search]) mapObj[u.pathname + u.search] = rel;
+        if (!mapObj[u.pathname]) mapObj[u.pathname] = rel;
+      }
+    } catch {}
   }
 
   let head = doc.head;
@@ -430,13 +444,15 @@ export function injectFetchInterceptor(
 }
 
 // Reescritor principal de documento HTML
+// exitPages recebe os avisos de saída gerados (caminho no ZIP -> HTML); o motor grava esses arquivos no ZIP
 export function rewriteHtmlDocument(
   html: string,
   pageUrl: string,
   currentZipPath: string,
   urlToZipMap: Map<string, string>,
-  isSinglePageScope = false,
-  disableAppScripts = false
+  _isSinglePageScope = false,
+  disableAppScripts = false,
+  exitPages: Map<string, string> = new Map()
 ): string {
   // Protege contra bug do parser do happy-dom onde tags <style> aninhadas em <svg> fecham prematuramente o body
   const svgStyleStore: string[] = [];
@@ -678,8 +694,10 @@ export function rewriteHtmlDocument(
     } catch {}
   }
 
-  // Reescreve links <a href="..."> para páginas baixadas ou fallback amigável
+  // Links <a href>: página gravada aponta para o arquivo. Qualquer outro http(s) (fora do ZIP, em qualquer modo)
+  // passa pelo aviso de saída, que volta para a página capturada ou abre o site original.
   const anchors = doc.querySelectorAll('a[href]');
+  const exitLang: ExitWarningLang = typeof navigator !== 'undefined' && /^pt/i.test(navigator.language || '') ? 'pt' : 'en';
   for (let i = 0; i < anchors.length; i++) {
     const a = anchors[i];
     const href = a.getAttribute('href');
@@ -691,17 +709,23 @@ export function rewriteHtmlDocument(
         urlToZipMap.get(resolvedUrl) ||
         urlToZipMap.get(href) ||
         urlToZipMap.get(cleanUrl);
-      if (targetZip && targetZip.endsWith('.html')) {
+      if (targetZip) {
         a.setAttribute('href', getRelativePath(currentZipPath, targetZip));
-      } else {
-        const u = new URL(resolvedUrl);
-        const b = new URL(pageUrl);
-        // Página interna ou domínio externo sem arquivo gravado: link de navegação mantém a URL absoluta.
-        // Nunca vai para offline-fallback.html (o fallback é só para recursos; antes mandava o link do GitHub para 127.0.0.1)
-        if ((isSinglePageScope && u.origin === b.origin && u.pathname !== b.pathname) || u.origin !== b.origin) {
-          a.setAttribute('href', resolvedUrl);
-        }
+        continue;
       }
+      const u = new URL(resolvedUrl);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') continue;
+      const b = new URL(pageUrl);
+      if (u.origin === b.origin && u.pathname === b.pathname) continue; // mesma página (âncora ou query)
+      const exitPath = `${EXIT_WARNING_DIR}/${queryHashHex(resolvedUrl)}.html`;
+      if (!exitPages.has(exitPath)) {
+        exitPages.set(exitPath, generateExitWarningHtml({
+          targetUrl: resolvedUrl,
+          lang: exitLang,
+          backUrl: getRelativePath(exitPath, currentZipPath)
+        }));
+      }
+      a.setAttribute('href', getRelativePath(currentZipPath, exitPath));
     } catch {}
   }
 
