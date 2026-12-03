@@ -1,14 +1,17 @@
 import { formatFichaStamp } from './ui-helpers';
 import {
   applyDomTranslations,
+  formatLocaleNumber,
   getLangPreference,
   MODE_HELP_CONTENT,
   resolveLang,
   setLangPreference,
   t,
+  tf,
   type LangCode,
   type LangPreference
 } from './i18n';
+import { isZipStageText } from './i18n';
 import { validateUrl, isLocalhostPage, classifyTabAccess } from '../core/security/url-guard';
 import { pageHtmlModule } from '../modules';
 import { captureFaithfulSite } from '../core/faithful/faithful-engine';
@@ -48,7 +51,7 @@ let activeHelpMode: 'zip' | 'html' | 'site' | 'images' = 'zip';
 let currentScope: UiScope = 'esta_pagina';
 let currentMode: UiMode = 'zip'; // [DECISÃO DA v4/v12] Página Completa Fiel (ZIP) é o PADRÃO
 let captureMethod: 'automatic' | 'recording' = 'automatic'; // SPEC-v12: Automático vs Gravação
-const sessionRecorder = new SessionRecorder();
+const sessionRecorder = new SessionRecorder(() => currentLang);
 let recordingTimerInterval: any = null;
 let captureTimerInterval: any = null;
 let captureStartTimeMs: number | null = null;
@@ -128,16 +131,8 @@ export function setScrollLimitChoice(val: ScrollLimitChoice) {
     el.className = isSelected ? 'card interactive mode-card selected' : 'card interactive mode-card';
     el.setAttribute('aria-checked', isSelected ? 'true' : 'false');
     el.tabIndex = isSelected ? 0 : -1;
-    const radio = el.querySelector('.radio-circle');
-    if (radio) {
-      if (isSelected) {
-        radio.className = 'radio-circle active';
-        radio.innerHTML = '<div class="radio-dot"></div>';
-      } else {
-        radio.className = 'radio-circle';
-        radio.innerHTML = '';
-      }
-    }
+    const radio = el.querySelector('.t-check');
+    syncCheckVisual(radio, isSelected);
   });
 
   const scrollChips = document.querySelectorAll('#scrollLimitChips .chip-option');
@@ -187,7 +182,7 @@ let recordingStartTime: number | null = null;
 // Estado da aba e sessão
 let currentTabId: number | null = null;
 let currentTabUrl: string = '';
-let currentTabTitle: string = 'Aguardando aba…';
+let currentTabTitle: string = t('waitingTab', currentLang);
 let currentTabOrigin: string = '';
 let targetTabOverrideHtml: string | null = null;
 let loginConsentAccepted = false;
@@ -224,6 +219,7 @@ let isCapturePaused = false;
 let isCaptureCancelled = false;
 let isCapturing = false;
 let lastErrorData: any = null;
+let lastProntoData: any = null;
 
 // --------------------------------------------------------------------------
 // LIMPEZA DE RECURSOS E MEMÓRIA
@@ -290,20 +286,20 @@ export function resetToInitialState() {
 
   // Limpa elementos visuais de progresso e métricas no DOM
   const scrollPct = document.getElementById('scrollPct');
-  if (scrollPct) scrollPct.textContent = '0 de 0 px (0%)';
+  if (scrollPct) scrollPct.textContent = tf('scrollPctPattern', { cur: 0, max: 0, pct: 0 }, currentLang);
   const scrollFill = document.getElementById('scrollFill');
   if (scrollFill) scrollFill.style.width = '0%';
   const scrollStepNote = document.getElementById('scrollStepNote');
-  if (scrollStepNote) scrollStepNote.textContent = 'Iniciando a rolagem da página…';
+  if (scrollStepNote) scrollStepNote.textContent = t('startingScroll', currentLang);
   const scrollVerticalPos = document.getElementById('scrollVerticalPos');
-  if (scrollVerticalPos) scrollVerticalPos.textContent = '0 px de 0 px';
+  if (scrollVerticalPos) scrollVerticalPos.textContent = tf('scrollPosPattern', { cur: 0, max: 0 }, currentLang);
   const scrollImagesCount = document.getElementById('scrollImagesCount');
-  if (scrollImagesCount) scrollImagesCount.textContent = '0 imagens carregadas pelo DOM';
+  if (scrollImagesCount) scrollImagesCount.textContent = tf('scrollImgsPattern', { n: 0 }, currentLang);
   const scrollStepsCount = document.getElementById('scrollStepsCount');
-  if (scrollStepsCount) scrollStepsCount.textContent = '0 passos de rolagem';
+  if (scrollStepsCount) scrollStepsCount.textContent = tf('scrollStepsPattern', { n: 0 }, currentLang);
 
   const downPct = document.getElementById('downPct');
-  if (downPct) downPct.textContent = '0% CONCLUÍDO';
+  if (downPct) downPct.textContent = tf('downPctPattern', { pct: 0 }, currentLang);
   const downFill = document.getElementById('downFill');
   if (downFill) {
     downFill.style.width = '0%';
@@ -313,7 +309,7 @@ export function resetToInitialState() {
   if (downProgressbar) downProgressbar.setAttribute('aria-valuenow', '0');
   lastAnnouncedMilestone = -1;
   const downFile = document.getElementById('downFile');
-  if (downFile) downFile.textContent = 'Iniciando captura de recursos…';
+  if (downFile) downFile.textContent = t('startingCaptureRes', currentLang);
   const cntPages = document.getElementById('cntPages');
   if (cntPages) {
     cntPages.textContent = '';
@@ -354,14 +350,8 @@ export function resetToInitialState() {
   const recCircle = document.getElementById('recRadioCircle');
   const optAuto = document.getElementById('optAutoRow');
   const optRec = document.getElementById('optRecRow');
-  if (autoCircle) {
-    autoCircle.classList.add('active');
-    autoCircle.innerHTML = '<div class="radio-dot"></div>';
-  }
-  if (recCircle) {
-    recCircle.classList.remove('active');
-    recCircle.innerHTML = '';
-  }
+  syncCheckVisual(autoCircle, true);
+  syncCheckVisual(recCircle, false);
   if (optAuto) {
     optAuto.classList.add('selected');
     optAuto.setAttribute('aria-checked', 'true');
@@ -403,20 +393,20 @@ export function checkPageAccessibility(url?: string | null, title?: string | nul
     case 'vazio':
       return {
         accessible: false,
-        reason: 'Esta página não pode ser capturada porque é protegida pelo navegador.',
-        shortLabel: 'Página protegida'
+        reason: t('protectedPageReason', currentLang),
+        shortLabel: t('protectedPageShort', currentLang)
       };
     case 'arquivo_local':
       return {
         accessible: false,
-        reason: 'Esta página não pode ser capturada porque arquivos locais não são acessíveis diretamente.',
-        shortLabel: 'Arquivo local'
+        reason: t('localFileReason', currentLang),
+        shortLabel: t('localFileShort', currentLang)
       };
     case 'pdf':
       return {
         accessible: false,
-        reason: 'Arquivos PDF não podem ser capturados pelo Pluck.',
-        shortLabel: 'PDF não suportado'
+        reason: t('pdfReason', currentLang),
+        shortLabel: t('pdfShort', currentLang)
       };
     case 'ok':
       return { accessible: true };
@@ -431,11 +421,11 @@ export function isSystemBrowserPage(url: string): boolean {
 
 export function formatDisplayDomain(urlOrOrigin?: string | null): string {
   if (!urlOrOrigin || urlOrOrigin === 'null' || urlOrOrigin === 'undefined' || urlOrOrigin === '—' || urlOrOrigin === 'about:blank') {
-    return 'Sem página';
+    return t('semPagina', currentLang);
   }
   const access = checkPageAccessibility(urlOrOrigin, currentTabTitle);
   if (!access.accessible) {
-    return access.shortLabel || 'Página protegida';
+    return access.shortLabel || t('paginaProtegida', currentLang);
   }
   try {
     const parsed = new URL(urlOrOrigin);
@@ -447,7 +437,7 @@ export function formatDisplayDomain(urlOrOrigin?: string | null): string {
     const cleaned = urlOrOrigin.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0].split('?')[0];
     if (cleaned && cleaned !== 'null' && cleaned !== 'undefined') return cleaned;
   }
-  return 'Sem página';
+  return t('semPagina', currentLang);
 }
 
 export function updateSecurityPillForHiddenUrl() {
@@ -457,8 +447,8 @@ export function updateSecurityPillForHiddenUrl() {
   const dText = document.getElementById('domainText');
   const badge = document.getElementById('securityBadge');
 
-  const shortText = 'Sem acesso';
-  const fullText = 'O navegador não informou o endereço desta aba ao Pluck.';
+  const shortText = t('semAcesso', currentLang);
+  const fullText = t('navegadorSemAba', currentLang);
 
   if (pill) {
     pill.className = 'site-chip domain-pill warn';
@@ -499,8 +489,8 @@ function updateSecurityPill(url: string, tabStatus?: string) {
     pill.className = 'site-chip domain-pill error';
     dot.className = 'status-dot dot-core-red err';
     if (ring) ring.className = 'ring-static-red';
-    const shortText = access.shortLabel || 'Página protegida';
-    const fullText = access.reason || 'Esta página não pode ser capturada porque é protegida pelo navegador.';
+    const shortText = access.shortLabel || t('paginaProtegida', currentLang);
+    const fullText = access.reason || t('paginaProtegidaDetalhe', currentLang);
     dText.textContent = shortText;
     dText.title = fullText;
     pill.title = fullText;
@@ -517,7 +507,7 @@ function updateSecurityPill(url: string, tabStatus?: string) {
       mDot.style.background = '#EF4444';
       mDot.style.boxShadow = '0 0 6px #EF4444';
       popStatus.appendChild(mDot);
-      popStatus.appendChild(document.createTextNode(' PÁGINA RESTRITA'));
+      popStatus.appendChild(document.createTextNode(' ' + t('pagRestrita', currentLang)));
       popStatus.style.color = '#EF4444';
     }
     return;
@@ -531,14 +521,14 @@ function updateSecurityPill(url: string, tabStatus?: string) {
     pill.className = 'site-chip domain-pill muted';
     dot.className = 'status-dot dot-core-red err';
     if (ring) ring.className = 'ring-static-red';
-    dText.textContent = 'Sem página';
-    dText.title = 'Nenhuma página ativa detectada.';
-    pill.title = 'Nenhuma página ativa detectada.';
-    pill.setAttribute('aria-label', 'Sem página: Nenhuma página ativa detectada.');
+    dText.textContent = t('noPage', currentLang);
+    dText.title = t('noPage', currentLang);
+    pill.title = t('noPage', currentLang);
+    pill.setAttribute('aria-label', t('noPage', currentLang));
     if (badge) {
       badge.className = 'security-badge muted';
-      badge.textContent = 'Sem página';
-      badge.title = 'Nenhuma página ativa detectada.';
+      badge.textContent = t('noPage', currentLang);
+      badge.title = t('noPage', currentLang);
     }
     if (popStatus) {
       popStatus.replaceChildren();
@@ -547,7 +537,7 @@ function updateSecurityPill(url: string, tabStatus?: string) {
       mDot.style.background = '#EF4444';
       mDot.style.boxShadow = '0 0 6px #EF4444';
       popStatus.appendChild(mDot);
-      popStatus.appendChild(document.createTextNode(' SEM PÁGINA'));
+      popStatus.appendChild(document.createTextNode(' ' + t('semPaginaCaps', currentLang)));
       popStatus.style.color = '#EF4444';
     }
     return;
@@ -561,15 +551,15 @@ function updateSecurityPill(url: string, tabStatus?: string) {
     pill.setAttribute('aria-label', `Conectado a ${cleanHost}`);
 
     if (savePath) {
-      savePath.textContent = `Downloads / ${cleanHost !== 'Sem página' ? cleanHost : 'site'}.zip`;
+      savePath.textContent = `Downloads / ${cleanHost !== t('noPage', currentLang) ? cleanHost : 'site'}.zip`;
     }
 
     if (isSystemBrowserPage(url)) {
       pill.className = 'site-chip domain-pill error';
       dot.className = 'status-dot dot-core-red err';
       if (ring) ring.className = 'ring-static-red';
-      const shortText = 'Página protegida';
-      const fullText = 'Esta página não pode ser capturada porque é protegida pelo navegador.';
+      const shortText = t('protectedPageShort', currentLang);
+      const fullText = t('protectedPageReason', currentLang);
       dText.textContent = shortText;
       dText.title = fullText;
       pill.title = fullText;
@@ -586,7 +576,7 @@ function updateSecurityPill(url: string, tabStatus?: string) {
         mDot.style.background = '#EF4444';
         mDot.style.boxShadow = '0 0 6px #EF4444';
         popStatus.appendChild(mDot);
-        popStatus.appendChild(document.createTextNode(' PÁGINA PROTEGIDA'));
+        popStatus.appendChild(document.createTextNode(' ' + t('paginaProtegidaCaps', currentLang)));
         popStatus.style.color = '#EF4444';
       }
     } else if (tabStatus === 'loading') {
@@ -595,7 +585,7 @@ function updateSecurityPill(url: string, tabStatus?: string) {
       if (ring) ring.className = 'ring-spin-amber';
       if (badge) {
         badge.className = 'security-badge warn';
-        badge.textContent = 'Carregando…';
+        badge.textContent = t('loading', currentLang);
       }
       if (popStatus) {
         popStatus.replaceChildren();
@@ -604,7 +594,7 @@ function updateSecurityPill(url: string, tabStatus?: string) {
         mDot.style.background = '#F59E0B';
         mDot.style.boxShadow = '0 0 6px #F59E0B';
         popStatus.appendChild(mDot);
-        popStatus.appendChild(document.createTextNode(' CARREGANDO RECURSOS'));
+        popStatus.appendChild(document.createTextNode(' ' + t('carregandoRecursos', currentLang)));
         popStatus.style.color = '#F59E0B';
       }
     } else if (url.startsWith('https://') || isLocalhostPage(url)) {
@@ -613,7 +603,7 @@ function updateSecurityPill(url: string, tabStatus?: string) {
       if (ring) ring.className = 'ring-pulse-green';
       if (badge) {
         badge.className = 'security-badge';
-        badge.textContent = isLocalhostPage(url) ? 'Localhost' : 'HTTPS (Seguro)';
+        badge.textContent = isLocalhostPage(url) ? 'Localhost' : t('httpsSecure', currentLang);
       }
       if (popStatus) {
         popStatus.replaceChildren();
@@ -622,7 +612,7 @@ function updateSecurityPill(url: string, tabStatus?: string) {
         mDot.style.background = '#3ECF8E';
         mDot.style.boxShadow = '0 0 6px #3ECF8E';
         popStatus.appendChild(mDot);
-        popStatus.appendChild(document.createTextNode(' CONECTADO À ABA'));
+        popStatus.appendChild(document.createTextNode(' ' + t('conectadoAba', currentLang)));
         popStatus.style.color = '#3ECF8E';
       }
     } else if (url.startsWith('http://')) {
@@ -631,7 +621,7 @@ function updateSecurityPill(url: string, tabStatus?: string) {
       if (ring) ring.className = 'ring-spin-amber';
       if (badge) {
         badge.className = 'security-badge warn';
-        badge.textContent = 'HTTP (Não seguro)';
+        badge.textContent = t('httpInsecure', currentLang);
       }
       if (popStatus) {
         popStatus.replaceChildren();
@@ -640,7 +630,7 @@ function updateSecurityPill(url: string, tabStatus?: string) {
         mDot.style.background = '#F59E0B';
         mDot.style.boxShadow = '0 0 6px #F59E0B';
         popStatus.appendChild(mDot);
-        popStatus.appendChild(document.createTextNode(' HTTP INSEGURO'));
+        popStatus.appendChild(document.createTextNode(' ' + t('httpInseguro', currentLang)));
         popStatus.style.color = '#F59E0B';
       }
     } else {
@@ -649,7 +639,7 @@ function updateSecurityPill(url: string, tabStatus?: string) {
       if (ring) ring.className = 'ring-spin-amber';
       if (badge) {
         badge.className = 'security-badge muted';
-        badge.textContent = 'Sistema';
+        badge.textContent = t('systemPage', currentLang);
       }
       if (popStatus) {
         popStatus.replaceChildren();
@@ -658,15 +648,15 @@ function updateSecurityPill(url: string, tabStatus?: string) {
         mDot.style.background = '#8A8F9E';
         mDot.style.boxShadow = '0 0 6px #8A8F9E';
         popStatus.appendChild(mDot);
-        popStatus.appendChild(document.createTextNode(' PÁGINA INCOMPATÍVEL'));
+        popStatus.appendChild(document.createTextNode(' ' + t('incompatible', currentLang).toUpperCase()));
         popStatus.style.color = '#8A8F9E';
       }
     }
   } catch {
-    dText.textContent = isSystemBrowserPage(url) ? 'Sistema' : 'Incompatível';
+    dText.textContent = isSystemBrowserPage(url) ? t('systemPage', currentLang) : t('incompatible', currentLang);
     dot.className = 'status-dot dot-core-red muted';
     if (ring) ring.className = 'ring-static-red';
-    if (badge) badge.textContent = isSystemBrowserPage(url) ? 'Sistema' : 'Incompatível';
+    if (badge) badge.textContent = isSystemBrowserPage(url) ? t('systemPage', currentLang) : t('incompatible', currentLang);
   }
 }
 
@@ -768,7 +758,7 @@ export function announceProgressMilestone(pct: number, customText?: string) {
   if (pct === 0) {
     if (lastAnnouncedMilestone !== 0) {
       lastAnnouncedMilestone = 0;
-      milestoneEl.textContent = customText || 'Iniciando captura';
+      milestoneEl.textContent = customText || t('milestoneStart', currentLang);
     }
     return;
   }
@@ -776,7 +766,7 @@ export function announceProgressMilestone(pct: number, customText?: string) {
   if (pct >= 100) {
     if (lastAnnouncedMilestone < 100) {
       lastAnnouncedMilestone = 100;
-      milestoneEl.textContent = customText || 'Captura concluída';
+      milestoneEl.textContent = customText || t('milestoneDone', currentLang);
     }
     return;
   }
@@ -786,7 +776,7 @@ export function announceProgressMilestone(pct: number, customText?: string) {
     if (pct >= m) {
       if (lastAnnouncedMilestone < m) {
         lastAnnouncedMilestone = m;
-        milestoneEl.textContent = `${m}% concluído`;
+        milestoneEl.textContent = tf('milestonePct', { pct: m }, currentLang);
       }
       break;
     }
@@ -794,11 +784,17 @@ export function announceProgressMilestone(pct: number, customText?: string) {
 }
 
 // Momento do arquivamento: fixado na chegada à tela Pronto, para re-renders não mudarem a hora da ficha
+let archivedAtDate: Date | null = null;
 let archivedAtStamp: string | null = null;
 
 export function setState(state: UiState, data?: any) {
-  if (state !== 'pronto') archivedAtStamp = null;
-  else if (!archivedAtStamp) archivedAtStamp = formatFichaStamp(new Date());
+  if (state !== 'pronto') {
+    archivedAtDate = null;
+    archivedAtStamp = null;
+  } else {
+    if (!archivedAtDate) archivedAtDate = new Date();
+    archivedAtStamp = formatFichaStamp(archivedAtDate, currentLang);
+  }
   currentState = state;
 
   if (state === 'inicio') {
@@ -905,8 +901,8 @@ export function setState(state: UiState, data?: any) {
     const semDet = document.getElementById('semAcessoDetail');
     if (semDet) {
       semDet.textContent = currentTabTitle
-        ? `O navegador não informou o endereço de "${currentTabTitle}" ao Pluck.`
-        : 'O Pluck precisa da permissão de abas (tabs) para ler o endereço desta aba.';
+        ? tf('semAcessoWithTitle', { title: currentTabTitle }, currentLang)
+        : t('semAcessoNeedTabs', currentLang);
     }
   } else if (state === 'erro') {
     stopLiveCaptureTimer();
@@ -923,25 +919,25 @@ export function setState(state: UiState, data?: any) {
       mDot.style.background = '#EF4444';
       mDot.style.boxShadow = '0 0 6px #EF4444';
       popStatus.appendChild(mDot);
-      popStatus.appendChild(document.createTextNode(' PÁGINA RESTRITA'));
+      popStatus.appendChild(document.createTextNode(' ' + t('protectedPageShort', currentLang).toUpperCase()));
       popStatus.style.color = '#EF4444';
     }
     if (dText) {
       if (currentTabUrl) {
         dText.textContent = formatDisplayDomain(currentTabUrl);
       } else {
-        dText.textContent = 'Sem página';
+        dText.textContent = t('noPage', currentLang);
       }
     }
     if (badge) {
       badge.className = 'security-badge muted';
-      badge.textContent = 'Sistema';
+      badge.textContent = t('systemPage', currentLang);
     }
     const errProto = document.getElementById('erroProtocol');
     if (errProto) {
       errProto.textContent = currentTabUrl
-        ? `Endereço: ${currentTabUrl.split('?')[0]}`
-        : 'Esta é uma página interna do navegador.';
+        ? `${t('addressPrefix', currentLang)} ${currentTabUrl.split('?')[0]}`
+        : t('internalBrowserPage', currentLang);
     }
   } else if (state === 'login') {
     if (pill) pill.className = 'domain-pill warn';
@@ -962,8 +958,8 @@ export function setState(state: UiState, data?: any) {
   } else {
     const access = checkPageAccessibility(currentTabUrl, currentTabTitle);
     if (!access.accessible) {
-      const shortText = access.shortLabel || 'Página protegida';
-      const fullText = access.reason || 'Esta página não pode ser capturada porque é protegida pelo navegador.';
+      const shortText = access.shortLabel || t('paginaProtegida', currentLang);
+      const fullText = access.reason || t('paginaProtegidaDetalhe', currentLang);
       if (pill) {
         pill.className = 'site-chip domain-pill error';
         pill.title = fullText;
@@ -986,7 +982,7 @@ export function setState(state: UiState, data?: any) {
         ? (lockedCaptureOrigin || lockedCaptureUrl)
         : (currentTabOrigin || currentTabUrl);
       const displayHost = formatDisplayDomain(domainSource);
-      const hasValidHost = displayHost !== 'Sem página';
+      const hasValidHost = displayHost !== t('semPagina', currentLang);
 
       if (pill) pill.className = 'site-chip';
       if (dot) dot.className = hasValidHost ? 'status-dot dot-core-green ok' : 'status-dot dot-core-red err';
@@ -1023,12 +1019,12 @@ function populateStateData(state: UiState, data?: any) {
       const maxY = Math.max(curY, data.maxY || 1000);
       const pct = Math.min(100, Math.round((curY / maxY) * 100));
 
-      if (scrollPct) scrollPct.textContent = `${curY.toLocaleString('pt-BR')} de ${maxY.toLocaleString('pt-BR')} px (${pct}%)`;
+      if (scrollPct) scrollPct.textContent = tf('scrollPctPattern', { cur: formatLocaleNumber(curY, currentLang), max: formatLocaleNumber(maxY, currentLang), pct }, currentLang);
       if (scrollFill) scrollFill.style.width = pct + '%';
-      if (scrollNote) scrollNote.textContent = `Passo ${data.step || 1} · ${data.intervalMs || 150} ms por passo de rolagem`;
-      if (vPos) vPos.textContent = `${curY.toLocaleString('pt-BR')} px de ${maxY.toLocaleString('pt-BR')} px`;
-      if (iCount) iCount.textContent = `${data.imagesCount || 0} imagens carregadas pelo DOM`;
-      if (sCount) sCount.textContent = `${data.step || 1} passos de rolagem`;
+      if (scrollNote) scrollNote.textContent = tf('scrollStepNotePattern', { step: data.step || 1, ms: data.intervalMs || 150 }, currentLang);
+      if (vPos) vPos.textContent = tf('scrollPosPattern', { cur: formatLocaleNumber(curY, currentLang), max: formatLocaleNumber(maxY, currentLang) }, currentLang);
+      if (iCount) iCount.textContent = tf('scrollImgsPattern', { n: data.imagesCount || 0 }, currentLang);
+      if (sCount) sCount.textContent = tf('scrollStepsPattern', { n: data.step || 1 }, currentLang);
     }
   } else if (state === 'analisando') {
     const pCount = document.getElementById('analisandoPagesCount');
@@ -1038,7 +1034,7 @@ function populateStateData(state: UiState, data?: any) {
       const p = data?.pages;
       const row = pCount.closest('.metrics-row-v12') as HTMLElement | null;
       if (typeof p === 'number' && p > 0) {
-        pCount.textContent = `${p} página${p > 1 ? 's' : ''}`;
+        pCount.textContent = p === 1 ? t('pagesSingle', currentLang) : tf('pagesPlural', { n: p }, currentLang);
         if (row) row.style.display = 'flex';
       } else {
         if (row) row.style.display = 'none';
@@ -1049,7 +1045,7 @@ function populateStateData(state: UiState, data?: any) {
       const r = data?.resources;
       const row = rCount.closest('.metrics-row-v12') as HTMLElement | null;
       if (typeof r === 'number' && r > 0) {
-        rCount.textContent = `${r} recursos mapeados no domínio`;
+        rCount.textContent = tf('mappedResPattern', { n: r }, currentLang);
         if (row) row.style.display = 'flex';
       } else {
         if (row) row.style.display = 'none';
@@ -1058,8 +1054,8 @@ function populateStateData(state: UiState, data?: any) {
     }
     if (sum) {
       sum.textContent = currentScope === 'esta_pagina'
-        ? 'Análise da página ativa em andamento…'
-        : `Varredura em andamento · Limite: até ${limitPages} páginas ou ${limitMb} MB`;
+        ? t('analyzingCurrentPage', currentLang)
+        : t('analyzingDomain', currentLang);
     }
   } else if (state === 'baixando') {
     if (data) {
@@ -1074,7 +1070,7 @@ function populateStateData(state: UiState, data?: any) {
       const nextDesc = document.getElementById('downNextDesc');
 
       const pct = typeof data.pct === 'number' ? data.pct : 0;
-      if (downPct) downPct.textContent = `${pct}% CONCLUÍDO`;
+      if (downPct) downPct.textContent = tf('downPctPattern', { pct }, currentLang);
       if (downFill) {
         downFill.style.width = pct + '%';
         downFill.classList.toggle('complete', pct >= 100);
@@ -1084,14 +1080,14 @@ function populateStateData(state: UiState, data?: any) {
         downProgressbar.setAttribute('aria-valuenow', String(pct));
       }
       announceProgressMilestone(pct);
-      if (downFile && data.currentItem) downFile.textContent = `Processando: ${data.currentItem}`;
+      if (downFile && data.currentItem) downFile.textContent = tf('processingItem', { item: data.currentItem }, currentLang);
       if (cntPages) {
         const row = cntPages.closest('.metrics-row-v12') as HTMLElement | null;
         const pagesCur = data.pagesDone;
         const pagesTot = data.pagesTotal;
         if (typeof pagesCur === 'number' && typeof pagesTot === 'number' && pagesTot > 0 && pagesCur <= pagesTot) {
           if (row) row.style.display = 'flex';
-          cntPages.textContent = `${pagesCur} de ${pagesTot}`;
+          cntPages.textContent = tf('countOfTotal', { cur: pagesCur, tot: pagesTot }, currentLang);
         } else if (pagesCur !== undefined || pagesTot !== undefined) {
           if (row) row.style.display = 'none';
           cntPages.textContent = '';
@@ -1103,7 +1099,7 @@ function populateStateData(state: UiState, data?: any) {
         const total = data.total;
         if (typeof loaded === 'number' && typeof total === 'number' && total > 0) {
           if (row) row.style.display = 'flex';
-          cntRes.textContent = `${loaded} de ${total}`;
+          cntRes.textContent = tf('countOfTotal', { cur: loaded, tot: total }, currentLang);
         } else {
           if (row) row.style.display = 'none';
           cntRes.textContent = '';
@@ -1130,9 +1126,10 @@ function populateStateData(state: UiState, data?: any) {
     }
   } else if (state === 'pronto') {
     stopLiveCaptureTimer();
+    lastProntoData = data;
     for (const id of ['prontoZipStamp', 'prontoHtmlStamp']) {
       const el = document.getElementById(id);
-      if (el) el.textContent = archivedAtStamp ? `ARQUIVADO ${archivedAtStamp}` : '';
+      if (el) el.textContent = archivedAtStamp ? `${t('archivedStampPrefix', currentLang)} ${archivedAtStamp}` : '';
     }
     if (currentMode === 'html') {
       const pName = document.getElementById('prontoHtmlFilename');
@@ -1155,37 +1152,38 @@ function populateStateData(state: UiState, data?: any) {
       const totalEmbedded = imagesCount + fontsCount;
 
       if (pName) pName.textContent = data?.filename || 'pagina.html';
-      if (pSuper) pSuper.textContent = 'ARQUIVAMENTO CONCLUÍDO';
-      if (pTitle) pTitle.textContent = 'Página arquivada!';
-      if (pDesc) pDesc.textContent = 'O arquivo HTML foi gerado e já pode ser aberto.';
-      if (pBadge) pBadge.textContent = 'ARQUIVO ÚNICO';
-      if (pExpl) pExpl.textContent = 'Abre com dois cliques em qualquer navegador. As imagens são carregadas do site original, então precisa de internet.';
-      if (pMeta) pMeta.textContent = data?.sizeText ? `Tamanho do arquivo: ${data.sizeText}` : '';
-      if (pDoc) pDoc.textContent = '1 arquivo .html';
-      if (pStyles) pStyles.textContent = `${stylesCount} folha${stylesCount === 1 ? '' : 's'} de estilo inline`;
-      if (pAssets) pAssets.textContent = `${totalEmbedded} recursos (${imagesCount} imgs, ${fontsCount} fontes)`;
+      if (pSuper) pSuper.textContent = t('prontoSuper', currentLang);
+      if (pTitle) pTitle.textContent = t('prontoTitle', currentLang);
+      if (pDesc) pDesc.textContent = t('prontoHtmlDesc', currentLang);
+      if (pBadge) pBadge.textContent = t('prontoHtmlBadge', currentLang);
+      if (pExpl) pExpl.textContent = t('prontoHtmlExpl', currentLang);
+      if (pMeta) pMeta.textContent = data?.sizeText ? `${t('fileSizePrefix', currentLang)} ${data.sizeText}` : '';
+      if (pDoc) pDoc.textContent = t('oneHtmlFile', currentLang);
+      if (pStyles) pStyles.textContent = `${stylesCount}`;
+      if (pAssets) pAssets.textContent = `${totalEmbedded} (${imagesCount} / ${fontsCount})`;
       if (pOmitted) {
         if (omittedCount > 0) {
-          pOmitted.textContent = `${omittedCount} recurso${omittedCount === 1 ? '' : 's'} (> 2 MB ou teto 25 MB)`;
+          pOmitted.textContent = `${omittedCount}`;
           pOmitted.className = 'metrics-val warn';
         } else {
-          pOmitted.textContent = 'Nenhum';
+          pOmitted.textContent = t('noneWord', currentLang);
           pOmitted.className = 'metrics-val';
         }
       }
-      if (pTime) pTime.textContent = `${data?.elapsedTime || '0,0'} segundos`;
+      const zeroTime = currentLang === 'pt' ? '0,0' : '0.0';
+      if (pTime) pTime.textContent = `${data?.elapsedTime || zeroTime} ${t('secondsSuffix', currentLang)}`;
 
       const pHtmlWarn = document.getElementById('prontoHtmlWarning');
       if (pHtmlWarn) {
         const warningParts: string[] = [];
         if (data?.warnings?.mainStatus && data.warnings.mainStatus >= 400) {
-          warningParts.push(`A página respondeu ${data.warnings.mainStatus}.`);
+          warningParts.push(tf('avisoStatusPagina', { status: data.warnings.mainStatus }, currentLang));
         }
         if (data?.warnings?.failedPages && data.warnings.totalPages) {
-          warningParts.push(`${data.warnings.failedPages} de ${data.warnings.totalPages} páginas falharam.`);
+          warningParts.push(tf('avisoFalhas', { failed: data.warnings.failedPages, total: data.warnings.totalPages }, currentLang));
         }
         if (data?.warnings?.networkLost) {
-          warningParts.push('A conexão caiu durante a captura.');
+          warningParts.push(t('avisoConexao', currentLang));
         }
         if (data?.warnings?.infiniteScroll) {
           warningParts.push(t('infiniteScrollWarning', currentLang));
@@ -1216,60 +1214,62 @@ function populateStateData(state: UiState, data?: any) {
       if (pName) pName.textContent = data?.filename || (currentMode === 'images' ? 'midias.zip' : 'site.zip');
 
       if (currentMode === 'images') {
-        if (pSuper) pSuper.textContent = 'EXTRAÇÃO CONCLUÍDA';
-        if (pTitle) pTitle.textContent = 'Mídias extraídas!';
-        if (pDesc) pDesc.textContent = 'O arquivo ZIP com as mídias está pronto para download.';
-        if (pBadge) pBadge.textContent = 'MÍDIAS';
-        if (pExpl) pExpl.textContent = 'Abra o ZIP para ver os arquivos organizados em pastas (imagens, vetores, vídeos e áudios).';
+        if (pSuper) pSuper.textContent = t('extractionDone', currentLang);
+        if (pTitle) pTitle.textContent = t('mediaExtractedTitle', currentLang);
+        if (pDesc) pDesc.textContent = t('mediaExtractedDesc', currentLang);
+        if (pBadge) pBadge.textContent = t('mediaBadge', currentLang);
+        if (pExpl) pExpl.textContent = t('mediaExpl', currentLang);
       } else if (currentScope === 'site_inteiro' || currentScope === 'paginas_vinculadas') {
-        if (pSuper) pSuper.textContent = 'ARQUIVAMENTO CONCLUÍDO';
-        if (pTitle) pTitle.textContent = 'Site arquivado!';
-        if (pDesc) pDesc.textContent = 'O arquivo ZIP do site está pronto para navegação offline.';
-        if (pBadge) pBadge.textContent = 'CÓPIA FIEL';
-        if (pExpl) pExpl.textContent = 'Descompacte o ZIP e abra index.html em qualquer navegador para navegar pelo site.';
+        if (pSuper) pSuper.textContent = t('prontoSuper', currentLang);
+        if (pTitle) pTitle.textContent = t('siteArchivedTitle', currentLang);
+        if (pDesc) pDesc.textContent = t('siteArchivedDesc', currentLang);
+        if (pBadge) pBadge.textContent = t('prontoZipBadge', currentLang);
+        if (pExpl) pExpl.textContent = t('siteExpl', currentLang);
       } else {
-        if (pSuper) pSuper.textContent = 'ARQUIVAMENTO CONCLUÍDO';
-        if (pTitle) pTitle.textContent = 'Página arquivada!';
-        if (pDesc) pDesc.textContent = 'O arquivo ZIP foi gerado e está pronto para uso offline.';
-        if (pBadge) pBadge.textContent = 'CÓPIA FIEL';
-        if (pExpl) pExpl.textContent = 'Abre com dois cliques em qualquer navegador sem precisar de internet ou programas especiais.';
+        if (pSuper) pSuper.textContent = t('prontoSuper', currentLang);
+        if (pTitle) pTitle.textContent = t('prontoTitle', currentLang);
+        if (pDesc) pDesc.textContent = t('prontoZipDesc', currentLang);
+        if (pBadge) pBadge.textContent = t('prontoZipBadge', currentLang);
+        if (pExpl) pExpl.textContent = t('prontoZipExpl', currentLang);
       }
 
       if (pMeta) {
         if (data?.sizeText) {
-          pMeta.textContent = `Tamanho do arquivo: ${data.sizeText}`;
+          pMeta.textContent = `${t('fileSizePrefix', currentLang)} ${data.sizeText}`;
           pMeta.style.display = 'block';
         } else {
           pMeta.style.display = 'none';
         }
       }
-      if (pPages) pPages.textContent = `${data?.pages || 1} página${(data?.pages || 1) > 1 ? 's' : ''} salva${(data?.pages || 1) > 1 ? 's' : ''} (100%)`;
-      if (pCss) pCss.textContent = `${data?.cssCount || 0} arquivos salvos`;
-      if (pFonts) pFonts.textContent = `${data?.fontsCount || 0} arquivos salvos`;
-      if (pImgs) pImgs.textContent = `${data?.imagesCount || 0} arquivos salvos`;
+      const pCountNum = data?.pages || 1;
+      if (pPages) pPages.textContent = pCountNum === 1 ? t('pagesSingle', currentLang) : tf('pagesPlural', { n: pCountNum }, currentLang);
+      if (pCss) pCss.textContent = `${data?.cssCount || 0}`;
+      if (pFonts) pFonts.textContent = `${data?.fontsCount || 0}`;
+      if (pImgs) pImgs.textContent = `${data?.imagesCount || 0}`;
       if (pCors) {
-        pCors.textContent = data?.corsErrors ? `${data.corsErrors} em CDN (CORS remoto)` : 'Nenhum';
+        pCors.textContent = data?.corsErrors ? `${data.corsErrors} (CORS)` : t('noneWord', currentLang);
         if (data?.corsErrors) pCors.className = 'metrics-val err';
         else pCors.className = 'metrics-val';
       }
       if (pTimeout) {
-        pTimeout.textContent = data?.timeoutErrors ? `${data.timeoutErrors} recursos (Timeout)` : 'Nenhum';
+        pTimeout.textContent = data?.timeoutErrors ? `${data.timeoutErrors} (Timeout)` : t('noneWord', currentLang);
         if (data?.timeoutErrors) pTimeout.className = 'metrics-val err';
         else pTimeout.className = 'metrics-val';
       }
-      if (pTime) pTime.textContent = `${data?.elapsedTime || '0,0'} segundos decorridos`;
+      const zeroTimeZip = currentLang === 'pt' ? '0,0' : '0.0';
+      if (pTime) pTime.textContent = `${data?.elapsedTime || zeroTimeZip} ${t('secondsElapsedSuffix', currentLang)}`;
 
       const pZipWarn = document.getElementById('prontoZipWarning');
       if (pZipWarn) {
         const warningParts: string[] = [];
         if (data?.warnings?.mainStatus && data.warnings.mainStatus >= 400) {
-          warningParts.push(`A página respondeu ${data.warnings.mainStatus}.`);
+          warningParts.push(tf('avisoStatusPagina', { status: data.warnings.mainStatus }, currentLang));
         }
         if (data?.warnings?.failedPages && data.warnings.totalPages) {
-          warningParts.push(`${data.warnings.failedPages} de ${data.warnings.totalPages} páginas falharam.`);
+          warningParts.push(tf('avisoFalhas', { failed: data.warnings.failedPages, total: data.warnings.totalPages }, currentLang));
         }
         if (data?.warnings?.networkLost) {
-          warningParts.push('A conexão caiu durante a captura.');
+          warningParts.push(t('avisoConexao', currentLang));
         }
         if (data?.warnings?.infiniteScroll) {
           warningParts.push(t('infiniteScrollWarning', currentLang));
@@ -1285,32 +1285,32 @@ function populateStateData(state: UiState, data?: any) {
   } else if (state === 'permissao') {
     const pDom = document.getElementById('permDomain');
     const pScope = document.getElementById('permScopeText');
-    let safeHost = 'este domínio';
+    let safeHost = t('permDomainDefault', currentLang);
     try {
       if (currentTabOrigin) safeHost = new URL(currentTabOrigin).hostname;
     } catch {}
     if (pDom) pDom.textContent = safeHost;
-    if (pScope) pScope.textContent = `Para o modo Site inteiro em ${safeHost}`;
+    if (pScope) pScope.textContent = tf('permScopeDomain', { host: safeHost }, currentLang);
   } else if (state === 'erro') {
     const errTitle = document.getElementById('erroTitle');
     const errSub = document.getElementById('erroSub');
     const errProto = document.getElementById('erroProtocol');
-    if (errTitle) errTitle.textContent = data?.errorTitle || 'Esta página não pode ser arquivada';
-    if (errSub) errSub.textContent = data?.errorDetail || 'O navegador não deixa extensões lerem páginas internas, como configurações e lojas de extensões.';
+    if (errTitle) errTitle.textContent = data?.errorTitle || t('erroTitle', currentLang);
+    if (errSub) errSub.textContent = data?.errorDetail || t('erroSub', currentLang);
     if (errProto) {
       if (data?.errorDetail && (data.isDebuggerDetached || data.isEmptyMedia || data.isDownloadError)) {
         errProto.textContent = data.errorDetail;
       } else if (data?.url) {
-        errProto.textContent = `Endereço: ${data.url}`;
+        errProto.textContent = `${t('addressPrefix', currentLang)} ${data.url}`;
       } else {
-        errProto.textContent = 'Abra um site comum nesta aba (http, https ou um arquivo local) para arquivar.';
+        errProto.textContent = t('erroProtocol', currentLang);
       }
     }
   } else if (state === 'gravando') {
     const gTitle = document.getElementById('gravandoTitle');
     const gUrl = document.getElementById('gravandoUrl');
     const gTimer = document.getElementById('gravandoTimer');
-    if (gTitle) gTitle.textContent = currentTabTitle || 'Gravando página ativa';
+    if (gTitle) gTitle.textContent = currentTabTitle || t('recActiveEyebrow', currentLang);
     if (gUrl) gUrl.textContent = currentTabUrl || 'https://...';
 
     recordingStartTime = Date.now();
@@ -1340,36 +1340,36 @@ function populateStateData(state: UiState, data?: any) {
 
     if (isInterrupted) {
       if (reason === 'tab_closed') {
-        if (superEl) superEl.textContent = 'ABA FECHADA';
-        if (titleEl) titleEl.textContent = 'A aba foi fechada';
-        if (msgEl) msgEl.textContent = 'A aba foi fechada durante a captura.';
+        if (superEl) superEl.textContent = t('tabClosedSuper', currentLang);
+        if (titleEl) titleEl.textContent = t('tabClosedTitle', currentLang);
+        if (msgEl) msgEl.textContent = t('tabClosedMsg', currentLang);
       } else {
-        if (superEl) superEl.textContent = 'SITE ALTERADO';
-        if (titleEl) titleEl.textContent = 'A aba foi para outro site';
-        if (msgEl) msgEl.textContent = 'A aba foi para outro site durante a captura.';
+        if (superEl) superEl.textContent = t('siteChangedSuper', currentLang);
+        if (titleEl) titleEl.textContent = t('siteChangedTitle', currentLang);
+        if (msgEl) msgEl.textContent = t('siteChangedMsg', currentLang);
       }
       if (subEl) {
-        subEl.textContent = 'Salve o que já capturou ou recomece.';
+        subEl.textContent = t('interruptedSub', currentLang);
       }
       if (presLbl) {
-        presLbl.textContent = 'Captura preservada:';
+        presLbl.textContent = t('interruptedPreserved', currentLang);
       }
     } else {
-      let origHost = 'página';
+      let origHost = t('recErrOriginFallback', currentLang);
       try {
         const u = lockedCaptureOrigin || currentTabOrigin;
         if (u) origHost = new URL(u).hostname;
       } catch {}
-      if (superEl) superEl.textContent = 'PÁGINA ALTERADA';
-      if (titleEl) titleEl.textContent = 'Você saiu da página';
+      if (superEl) superEl.textContent = t('recErrEyebrow', currentLang);
+      if (titleEl) titleEl.textContent = t('recErrTitle', currentLang);
       if (msgEl) {
-        msgEl.textContent = data?.errorMsg || `A gravação vale só para a página onde começou. Você saiu de ${origHost} para outro endereço.`;
+        msgEl.textContent = data?.errorMsg || tf('recErrMsgPattern', { origin: origHost }, currentLang);
       }
       if (subEl) {
-        subEl.textContent = 'Salve o que já gravou ou recomece na página original.';
+        subEl.textContent = t('recErrSub', currentLang);
       }
       if (presLbl) {
-        presLbl.textContent = 'Gravação preservada:';
+        presLbl.textContent = t('recErrPreserved', currentLang);
       }
     }
 
@@ -1620,13 +1620,13 @@ function renderFooterActions(_data?: any) {
     stopLeft.className = 'btn-stop-main';
     stopLeft.appendChild(createTablerSquare());
     const stopTxt = document.createElement('span');
-    stopTxt.textContent = 'Parar e salvar o que já baixou';
+    stopTxt.textContent = t('btnStopAndSave', currentLang);
     stopLeft.appendChild(stopTxt);
     btnStopSave.appendChild(stopLeft);
 
     const stopBadge = document.createElement('span');
     stopBadge.className = 'btn-stop-stamp';
-    stopBadge.textContent = currentMode === 'html' ? 'GERAR HTML' : 'GERAR ZIP';
+    stopBadge.textContent = currentMode === 'html' ? t('stampGenHtml', currentLang) : t('stampGenZip', currentLang);
     btnStopSave.appendChild(stopBadge);
 
     btnStopSave.onclick = () => {
@@ -1644,11 +1644,11 @@ function renderFooterActions(_data?: any) {
 
     const skipTxt = document.createElement('span');
     if (currentState === 'rolando') {
-      skipTxt.textContent = 'Pular rolagem';
+      skipTxt.textContent = t('btnSkipScroll', currentLang);
     } else if (currentMode === 'images') {
-      skipTxt.textContent = 'Pular esta mídia';
+      skipTxt.textContent = t('btnSkipMedia', currentLang);
     } else {
-      skipTxt.textContent = 'Pular esta página';
+      skipTxt.textContent = t('btnSkipPage', currentLang);
     }
     btnSkip.appendChild(skipTxt);
 
@@ -1670,7 +1670,7 @@ function renderFooterActions(_data?: any) {
     btnOpen.className = 'btn-primary';
     btnOpen.id = 'btnOpenResult';
     btnOpen.style.display = 'none';
-    btnOpen.textContent = currentMode === 'html' ? 'Abrir Arquivo HTML' : 'Abrir Arquivo ZIP';
+    btnOpen.textContent = currentMode === 'html' ? t('btnOpenHtml', currentLang) : t('btnOpenZip', currentLang);
 
     const btnAgain = document.createElement('button');
     btnAgain.type = 'button';
@@ -1713,7 +1713,7 @@ function renderFooterActions(_data?: any) {
     btnStop.type = 'button';
     btnStop.className = 'btn-primary';
     btnStop.id = 'btnStopRecording';
-    btnStop.textContent = 'Parar e Salvar';
+    btnStop.textContent = t('btnStopAndSaveRec', currentLang);
     btnStop.onclick = () => {
       handleStopRecording();
     };
@@ -1737,7 +1737,7 @@ function renderFooterActions(_data?: any) {
     saveInner.style.gap = '8px';
     saveInner.appendChild(createTablerDownload());
     const saveTxt = document.createElement('span');
-    saveTxt.textContent = lastErrorData?.isInterrupted ? 'Salvar o que já capturei' : 'Salvar o que já gravei';
+    saveTxt.textContent = lastErrorData?.isInterrupted ? t('btnSaveCaptured', currentLang) : t('btnSaveRecorded', currentLang);
     saveInner.appendChild(saveTxt);
 
     btnSave.appendChild(saveInner);
@@ -1755,8 +1755,8 @@ function renderFooterActions(_data?: any) {
           });
         } catch (err: any) {
           setState('erro', {
-            errorTitle: 'Falha ao salvar arquivo',
-            errorDetail: err?.message || 'O download foi interrompido pelo navegador.',
+            errorTitle: t('errSaveTitle', currentLang),
+            errorDetail: err?.message || t('errDownloadInterrupted', currentLang),
             isDownloadError: true,
             url: currentTabUrl
           });
@@ -1772,7 +1772,7 @@ function renderFooterActions(_data?: any) {
     btnRestart.id = 'btnRestartRecording';
     btnRestart.appendChild(createTablerRotate());
     const restartTxt = document.createElement('span');
-    restartTxt.textContent = lastErrorData?.isInterrupted ? 'Recomeçar' : 'Recomeçar na página original';
+    restartTxt.textContent = lastErrorData?.isInterrupted ? t('btnRestart', currentLang) : t('btnRestartOrig', currentLang);
     btnRestart.appendChild(restartTxt);
     btnRestart.onclick = () => {
       handleRestartRecording();
@@ -1787,9 +1787,9 @@ function renderFooterActions(_data?: any) {
     btnDis.className = 'btn-disabled';
     btnDis.id = 'btnMainAction';
     btnDis.disabled = true;
-    btnDis.textContent = 'Acesso à aba restrito';
+    btnDis.textContent = t('btnTabRestricted', currentLang);
 
-    note.textContent = 'Conceda permissão no navegador para identificar esta aba';
+    note.textContent = t('noteGrantTabPerm', currentLang);
     footer.appendChild(btnDis);
     footer.appendChild(note);
   } else if (currentState === 'erro') {
@@ -1798,8 +1798,8 @@ function renderFooterActions(_data?: any) {
       btnBack.type = 'button';
       btnBack.className = 'btn-secondary';
       btnBack.id = 'btnBackToStart';
-      btnBack.textContent = 'Voltar';
-      btnBack.setAttribute('aria-label', 'Voltar');
+      btnBack.textContent = t('btnBack', currentLang);
+      btnBack.setAttribute('aria-label', t('btnBack', currentLang));
       btnBack.onclick = () => {
         resetToInitialState();
       };
@@ -1812,8 +1812,8 @@ function renderFooterActions(_data?: any) {
       btnRetry.type = 'button';
       btnRetry.className = 'btn-primary';
       btnRetry.id = 'btnRetryCapture';
-      btnRetry.textContent = 'Tentar de novo';
-      btnRetry.setAttribute('aria-label', 'Tentar de novo');
+      btnRetry.textContent = t('btnRetry', currentLang);
+      btnRetry.setAttribute('aria-label', t('btnRetry', currentLang));
       btnRetry.onclick = () => {
         if (lastErrorData?.partialBlob && lastErrorData?.partialFilename) {
           triggerBrowserDownload(lastErrorData.partialBlob, lastErrorData.partialFilename)
@@ -1828,8 +1828,8 @@ function renderFooterActions(_data?: any) {
             })
             .catch((err: any) => {
               setState('erro', {
-                errorTitle: 'Falha ao salvar arquivo',
-                errorDetail: err?.message || 'O download foi interrompido pelo navegador.',
+                errorTitle: t('errSaveTitle', currentLang),
+                errorDetail: err?.message || t('errDownloadInterrupted', currentLang),
                 isDownloadError: true,
                 partialBlob: lastErrorData.partialBlob,
                 partialFilename: lastErrorData.partialFilename,
@@ -1847,8 +1847,8 @@ function renderFooterActions(_data?: any) {
       btnBack.type = 'button';
       btnBack.className = 'btn-secondary';
       btnBack.id = 'btnBackToStart';
-      btnBack.textContent = 'Voltar';
-      btnBack.setAttribute('aria-label', 'Voltar');
+      btnBack.textContent = t('btnBack', currentLang);
+      btnBack.setAttribute('aria-label', t('btnBack', currentLang));
       btnBack.onclick = () => {
         resetToInitialState();
       };
@@ -1863,19 +1863,19 @@ function renderFooterActions(_data?: any) {
     btnDis.className = 'btn-disabled';
     btnDis.id = 'btnMainAction';
     btnDis.disabled = true;
-    btnDis.textContent = 'Aguardando aba compatível';
+    btnDis.textContent = t('btnWaitingTab', currentLang);
 
     const btnBack = document.createElement('button');
     btnBack.type = 'button';
     btnBack.className = 'btn-secondary btn-small';
     btnBack.id = 'btnBackToStart';
-    btnBack.textContent = 'Voltar ao início';
-    btnBack.setAttribute('aria-label', 'Voltar ao início');
+    btnBack.textContent = t('btnBackHome', currentLang);
+    btnBack.setAttribute('aria-label', t('btnBackHome', currentLang));
     btnBack.onclick = () => {
       resetToInitialState();
     };
 
-    note.textContent = 'Mude de aba ou volte ao início para tentar novamente';
+    note.textContent = t('noteChangeTab', currentLang);
     footer.appendChild(btnDis);
     footer.appendChild(btnBack);
     footer.appendChild(note);
@@ -1887,7 +1887,7 @@ function renderFooterActions(_data?: any) {
     btnGrant.type = 'button';
     btnGrant.className = 'btn-primary';
     btnGrant.id = 'btnGrantPermission';
-    btnGrant.textContent = 'Conceder Permissão e Continuar';
+    btnGrant.textContent = t('btnGrantPermFull', currentLang);
     btnGrant.onclick = async () => {
       await requestCrawlerPermission();
     };
@@ -1896,7 +1896,7 @@ function renderFooterActions(_data?: any) {
     btnDeny.type = 'button';
     btnDeny.className = 'btn-secondary';
     btnDeny.id = 'btnDenyPermission';
-    btnDeny.textContent = 'Recusar e Cancelar';
+    btnDeny.textContent = t('btnDenyCancel', currentLang);
     btnDeny.onclick = () => {
       setState('inicio');
     };
@@ -1904,7 +1904,7 @@ function renderFooterActions(_data?: any) {
     dual.appendChild(btnGrant);
     dual.appendChild(btnDeny);
 
-    note.textContent = 'Processamento 100% local no seu navegador';
+    note.textContent = t('footerNote', currentLang);
     footer.appendChild(dual);
     footer.appendChild(note);
   } else if (currentState === 'login') {
@@ -1915,7 +1915,7 @@ function renderFooterActions(_data?: any) {
     btnProceed.type = 'button';
     btnProceed.className = 'btn-primary';
     btnProceed.id = 'btnProceedLogin';
-    btnProceed.textContent = 'Prosseguir com Higienização';
+    btnProceed.textContent = t('btnProceedSanitized', currentLang);
     btnProceed.onclick = () => {
       loginConsentAccepted = true;
       executeCaptureFlow();
@@ -1925,7 +1925,7 @@ function renderFooterActions(_data?: any) {
     btnCancel.type = 'button';
     btnCancel.className = 'btn-secondary';
     btnCancel.id = 'btnCancelLogin';
-    btnCancel.textContent = 'Cancelar';
+    btnCancel.textContent = t('btnCancel', currentLang);
     btnCancel.onclick = () => {
       setState('inicio');
     };
@@ -1933,7 +1933,7 @@ function renderFooterActions(_data?: any) {
     dual.appendChild(btnProceed);
     dual.appendChild(btnCancel);
 
-    note.textContent = 'Para cancelar com segurança, feche este painel';
+    note.textContent = t('noteCloseToCancel', currentLang);
     footer.appendChild(dual);
     footer.appendChild(note);
   }
@@ -2008,7 +2008,7 @@ export async function detectAndRenderExternalDomains(html: string, pageUrl: stri
     spanType.style.fontSize = '10px';
     spanType.style.color = 'var(--text-muted)';
     spanType.style.marginLeft = 'auto';
-    spanType.textContent = domain.includes('store') || domain.includes('shop') ? '(Loja Externa)' : '(Domínio Vinculado)';
+    spanType.textContent = domain.includes('store') || domain.includes('shop') ? t('lojaExterna', currentLang) : t('dominioVinculado', currentLang);
 
     checkbox.onchange = async () => {
       if (checkbox.checked) {
@@ -2068,9 +2068,9 @@ export function setScope(scope: UiScope) {
   }
 
   const subs: Record<UiScope, string> = {
-    esta_pagina: 'Captura fiel da aba atual com recursos renderizados no DOM.',
-    paginas_vinculadas: 'Rastreia a página atual e páginas internas de primeiro nível.',
-    site_inteiro: 'Rastreia todo o domínio com limites de segurança configuráveis.'
+    esta_pagina: t('modoDescEsta', currentLang),
+    paginas_vinculadas: t('modoDescVinculadas', currentLang),
+    site_inteiro: t('modoDescSite', currentLang)
   };
 
   const subEl = document.getElementById('scopeSub');
@@ -2174,10 +2174,10 @@ function updateScopeSummary() {
   if (!sumBox) return;
 
   if (currentScope === 'esta_pagina') {
-    sumBox.textContent = 'Captura restrita à aba ativa (1 página)';
+    sumBox.textContent = t('resumoAbaUnica', currentLang);
     sumBox.style.color = 'var(--text)';
   } else {
-    sumBox.textContent = `Varredura limitada a até ${limitPages} páginas ou ${limitMb} MB`;
+    sumBox.textContent = tf('resumoLimite', { pages: limitPages, mb: limitMb }, currentLang);
     sumBox.style.color = 'var(--accent)';
   }
 }
@@ -2213,42 +2213,21 @@ export function selectMode(mode: UiMode | 'piece' | 'site') {
     setScope('esta_pagina');
   }
 
-  const mZip = document.getElementById('mode-zip');
-  const mPiece = document.getElementById('mode-piece');
-  const mHtml = document.getElementById('mode-html');
-  const mImgs = document.getElementById('mode-images');
-  const mSite = document.getElementById('mode-site');
-
-  if (mZip) {
-    const isSel = mode === 'zip';
-    mZip.className = `card interactive mode-card ${isSel ? 'selected' : ''}`;
-    mZip.setAttribute('aria-checked', isSel ? 'true' : 'false');
-    mZip.tabIndex = isSel ? 0 : -1;
-  }
-  if (mPiece) {
-    const isSel = mode === 'piece';
-    mPiece.className = `card interactive mode-card ${isSel ? 'selected' : ''}`;
-    mPiece.setAttribute('aria-checked', isSel ? 'true' : 'false');
-    mPiece.tabIndex = isSel ? 0 : -1;
-  }
-  if (mHtml) {
-    const isSel = mode === 'html';
-    mHtml.className = `card interactive mode-card ${isSel ? 'selected' : ''}`;
-    mHtml.setAttribute('aria-checked', isSel ? 'true' : 'false');
-    mHtml.tabIndex = isSel ? 0 : -1;
-  }
-  if (mImgs) {
-    const isSel = mode === 'images';
-    mImgs.className = `card interactive mode-card ${isSel ? 'selected' : ''}`;
-    mImgs.setAttribute('aria-checked', isSel ? 'true' : 'false');
-    mImgs.tabIndex = isSel ? 0 : -1;
-  }
-  if (mSite) {
-    const isSel = mode === 'site';
-    mSite.className = `card interactive mode-card ${isSel ? 'selected' : ''}`;
-    mSite.setAttribute('aria-checked', isSel ? 'true' : 'false');
-    mSite.tabIndex = isSel ? 0 : -1;
-  }
+  const modeCards: Array<[HTMLElement | null, UiMode | 'piece' | 'site']> = [
+    [document.getElementById('mode-zip'), 'zip'],
+    [document.getElementById('mode-piece'), 'piece'],
+    [document.getElementById('mode-html'), 'html'],
+    [document.getElementById('mode-images'), 'images'],
+    [document.getElementById('mode-site'), 'site']
+  ];
+  modeCards.forEach(([el, key]) => {
+    if (!el) return;
+    const isSel = mode === key;
+    el.className = `card interactive mode-card ${isSel ? 'selected' : ''}`;
+    el.setAttribute('aria-checked', isSel ? 'true' : 'false');
+    el.tabIndex = isSel ? 0 : -1;
+    syncCheckVisual(el.querySelector('.t-check'), isSel);
+  });
 
   updateWebGLNotice();
 
@@ -2341,12 +2320,12 @@ async function executeCaptureFlow() {
     if (interruptedHandled) return;
     interruptedHandled = true;
     const errorMsg = reason === 'tab_closed'
-      ? 'A aba foi fechada durante a captura.'
-      : 'A aba foi para outro site durante a captura.';
+      ? t('abaFechada', currentLang)
+      : t('abaOutroSite', currentLang);
     const filename = getLockedCaptureZipFilename();
     setState('gravacao_erro', {
       errorMsg,
-      retainedText: '0 RECURSOS SALVOS',
+      retainedText: t('recursosSalvos0', currentLang),
       partialFilename: filename,
       isInterrupted: true,
       reason
@@ -2360,7 +2339,7 @@ async function executeCaptureFlow() {
   let activeRecorder: CdpNetworkRecorder | null = null;
   if (currentMode === 'zip' && lockedTabId && typeof chrome !== 'undefined' && chrome.debugger) {
     try {
-      activeRecorder = new CdpNetworkRecorder(lockedTabId);
+      activeRecorder = new CdpNetworkRecorder(lockedTabId, undefined, currentLang);
       activeRecorder.onDetached(() => {
         isCaptureCancelled = true;
       });
@@ -2651,11 +2630,11 @@ async function performRealCapture(
   if (guard?.reason) {
     const reason = guard.reason;
     const errorMsg = reason === 'tab_closed'
-      ? 'A aba foi fechada durante a captura.'
-      : 'A aba foi para outro site durante a captura.';
+      ? t('abaFechada', currentLang)
+      : t('abaOutroSite', currentLang);
     setState('gravacao_erro', {
       errorMsg,
-      retainedText: '0 RECURSOS SALVOS',
+      retainedText: t('recursosSalvos0', currentLang),
       partialFilename: getLockedCaptureZipFilename(),
       isInterrupted: true,
       reason
@@ -2667,11 +2646,11 @@ async function performRealCapture(
     isCaptureCancelled = true;
     if (currentState !== 'gravacao_erro') {
       const errorMsg = reason === 'tab_closed'
-        ? 'A aba foi fechada durante a captura.'
-        : 'A aba foi para outro site durante a captura.';
+        ? t('abaFechada', currentLang)
+        : t('abaOutroSite', currentLang);
       setState('gravacao_erro', {
         errorMsg,
-        retainedText: '0 RECURSOS SALVOS',
+        retainedText: t('recursosSalvos0', currentLang),
         partialFilename: getLockedCaptureZipFilename(),
         isInterrupted: true,
         reason
@@ -2683,9 +2662,9 @@ async function performRealCapture(
   startLiveCaptureTimer();
   setState('baixando', {
     pct: 0,
-    currentItem: 'Iniciando captura…',
+    currentItem: t('downStarting', currentLang),
     nextItem: title,
-    nextDesc: 'Gravando nós do DOM e dependências'
+    nextDesc: t('gravandoNos', currentLang)
   });
 
   try {
@@ -2802,13 +2781,14 @@ async function performRealCapture(
 
     // Validação estrita: se o HTML estiver vazio, ERRA claramente e NÃO salva arquivo vazio
     if (!isValidDocumentHtml(pageRawHtml)) {
-      throw new Error(`O documento HTML da página ativa está vazio ou inacessível (${currentTabUrl || 'sem URL'}).`);
+      throw new Error(tf('docVazio', { url: currentTabUrl || t('semUrl', currentLang) }, currentLang));
     }
 
     // 2. Executa o módulo de acordo com o modo e escopo
     if (currentMode === 'html') {
       let res: any = null;
       res = await pageHtmlModule.run({
+        lang: currentLang,
         tabId: currentTabId || undefined,
         url: currentTabUrl,
         title: currentTabTitle,
@@ -2820,7 +2800,7 @@ async function performRealCapture(
             pct,
             loaded,
             total,
-            currentItem: item || 'Salvando o HTML…',
+            currentItem: item || t('salvandoHtml', currentLang),
             pagesDone: 1,
             pagesTotal: 1
           });
@@ -2892,8 +2872,8 @@ async function performRealCapture(
       if (!candidates || candidates.length === 0) {
         isCapturing = false;
         setState('erro', {
-          errorTitle: 'Nenhuma mídia encontrada',
-          errorDetail: 'Nenhuma mídia encontrada nesta página',
+          errorTitle: t('errNoMediaTitle', currentLang),
+          errorDetail: t('errNoMediaDetail', currentLang),
           isEmptyMedia: true,
           url
         });
@@ -2919,7 +2899,7 @@ async function performRealCapture(
         shouldStop: () => requestStopAndSaveRequested || isCaptureCancelled,
         onProgress: (loaded: number, total: number, item?: string) => {
           let pct = 0;
-          if (item && (item.includes('Montando ZIP') || item.includes('Compactando'))) {
+          if (item && isZipStageText(item)) {
             pct = 70 + Math.min(20, Math.round((loaded / Math.max(total, 1)) * 20));
           } else {
             pct = Math.min(70, total > 0 ? Math.round((loaded / total) * 70) : 0);
@@ -2928,10 +2908,10 @@ async function performRealCapture(
             pct,
             loaded,
             total,
-            currentItem: item || 'Gravando mídia…',
+            currentItem: item || t('gravandoMidia', currentLang),
             pagesDone: 1,
             pagesTotal: 1,
-            nextItem: 'Galeria de mídias',
+            nextItem: t('galeriaMidias', currentLang),
             nextDesc: `${Math.max(0, total - loaded)} itens restantes`
           });
         }
@@ -2940,8 +2920,8 @@ async function performRealCapture(
       if (!res?.stats || res.stats.savedAssets === 0) {
         isCapturing = false;
         setState('erro', {
-          errorTitle: 'Nenhuma mídia encontrada',
-          errorDetail: 'Nenhuma mídia encontrada nesta página',
+          errorTitle: t('errNoMediaTitle', currentLang),
+          errorDetail: t('errNoMediaDetail', currentLang),
           isEmptyMedia: true,
           url
         });
@@ -2985,6 +2965,7 @@ async function performRealCapture(
     let currentCapturePct = 0;
 
     result = await captureFaithfulSite({
+      lang: currentLang,
       tabId: tabId || undefined,
       url,
       title,
@@ -3029,7 +3010,7 @@ async function performRealCapture(
         // Etapa 1: Captura dos recursos e páginas (0% a 70%)
         // Etapa 2: Montagem progressiva do arquivo ZIP (70% a 90%)
         let pct = 0;
-        if (item && (item.includes('Montando ZIP') || item.includes('Compactando'))) {
+        if (item && isZipStageText(item)) {
           const zipRatio = total > 0 ? Math.min(1, loaded / total) : 0;
           pct = 70 + Math.round(zipRatio * 20);
         } else {
@@ -3042,11 +3023,11 @@ async function performRealCapture(
           pct,
           loaded,
           total,
-          currentItem: item || 'Compactando…',
+          currentItem: item || t('compactandoItens', currentLang),
           pagesDone: sitePagesDone !== null ? sitePagesDone : undefined,
           pagesTotal: sitePagesTotal !== null ? sitePagesTotal : undefined,
-          nextItem: item || 'Próximo recurso',
-          nextDesc: 'Processamento local fflate'
+          nextItem: item || t('proximoRecurso', currentLang),
+          nextDesc: t('processamentoFflate', currentLang)
         });
       }
     });
@@ -3055,8 +3036,8 @@ async function performRealCapture(
       isCapturing = false;
       const reason = (result?.interrupted || guard?.reason || 'navigated_away') as 'tab_closed' | 'navigated_away';
       const errorMsg = reason === 'tab_closed'
-        ? 'A aba foi fechada durante a captura.'
-        : 'A aba foi para outro site durante a captura.';
+        ? t('abaFechada', currentLang)
+        : t('abaOutroSite', currentLang);
       const totalAssets = result?.stats?.totalAssets || 0;
       const retainedText = `${totalAssets} RECURSO${totalAssets === 1 ? '' : 'S'} SALVO${totalAssets === 1 ? '' : 'S'}`;
       const finalFilename = result?.filename || getLockedCaptureZipFilename();
@@ -3080,7 +3061,7 @@ async function performRealCapture(
         pagesDone: sitePagesDone !== null ? sitePagesDone : undefined,
         pagesTotal: sitePagesTotal !== null ? sitePagesTotal : undefined,
         mb: formatBytes(result.blob.size),
-        nextItem: 'Arquivo gerado',
+        nextItem: t('arquivoGerado', currentLang),
         nextDesc: result.filename
       });
     });
@@ -3120,15 +3101,14 @@ async function performRealCapture(
       err?.name === 'PluckDebuggerDetachedError' ||
       (typeof err?.message === 'string' && (
         err.message.includes('DEBUGGER_DETACHED') ||
-        err.message.includes('depuração') ||
         err.message.includes('Debugger was detached') ||
         err.message.includes('detached')
       ));
 
     if (isDebuggerDetached) {
       setState('erro', {
-        errorTitle: 'Depuração encerrada',
-        errorDetail: 'A captura foi interrompida porque a depuração foi encerrada.',
+        errorTitle: t('errDebugDetachedTitle', currentLang),
+        errorDetail: t('errDebugDetachedDetail', currentLang),
         isDebuggerDetached: true,
         url
       });
@@ -3146,15 +3126,15 @@ async function performRealCapture(
 
       if (isDownloadError) {
         setState('erro', {
-          errorTitle: 'Falha ao salvar arquivo',
-          errorDetail: err?.message ? `Download interrompido: ${err.message}` : 'O download foi interrompido pelo navegador.',
+          errorTitle: t('errSaveTitle', currentLang),
+          errorDetail: err?.message ? `${err.message}` : t('errDownloadInterrupted', currentLang),
           isDownloadError: true,
           url
         });
       } else {
         setState('erro', {
-          errorTitle: 'Falha na Captura do Documento',
-          errorDetail: err?.message || 'O documento HTML da página não pôde ser obtido ou está vazio.',
+          errorTitle: t('errDocCaptureTitle', currentLang),
+          errorDetail: err?.message || t('errDocCaptureDetail', currentLang),
           url
         });
       }
@@ -3270,11 +3250,11 @@ export async function finishRecordingCapture(resources: CapturedResource[]): Pro
     pct: 0,
     loaded: resources.length > 0 ? resources.length : undefined,
     total: resources.length > 0 ? resources.length : undefined,
-    currentItem: 'Processando recursos gravados…',
+    currentItem: t('processandoGravados', currentLang),
     pagesDone: 1,
     pagesTotal: 1,
     nextItem: targetTitle,
-    nextDesc: 'Compactando recursos capturados na sessão'
+    nextDesc: t('compactandoSessao', currentLang)
   });
 
   try {
@@ -3293,11 +3273,12 @@ export async function finishRecordingCapture(resources: CapturedResource[]): Pro
     }
 
     if (!isValidDocumentHtml(pageRawHtml)) {
-      pageRawHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${targetTitle || 'Página'}</title></head><body><h1>${targetTitle || 'Página Gravada'}</h1></body></html>`;
+      pageRawHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${targetTitle || t('paginaPadrao', currentLang)}</title></head><body><h1>${targetTitle || t('paginaGravada', currentLang)}</h1></body></html>`;
     }
 
     let result: any = null;
     result = await captureFaithfulSite({
+      lang: currentLang,
       tabId: targetId || undefined,
       url: targetUrl,
       title: targetTitle,
@@ -3312,7 +3293,7 @@ export async function finishRecordingCapture(resources: CapturedResource[]): Pro
       customResources: resources,
       onProgress: (loaded, total, item) => {
         let pct = 0;
-        if (item && (item.includes('Montando ZIP') || item.includes('Compactando'))) {
+        if (item && isZipStageText(item)) {
           pct = 70 + Math.min(20, Math.round((loaded / Math.max(total, 1)) * 20));
         } else {
           pct = Math.min(70, total > 0 ? Math.round((loaded / total) * 70) : 0);
@@ -3321,7 +3302,7 @@ export async function finishRecordingCapture(resources: CapturedResource[]): Pro
           pct,
           loaded,
           total,
-          currentItem: item || 'Compactando gravação…',
+          currentItem: item || t('compactandoGravacao', currentLang),
           pagesDone: 1,
           pagesTotal: 1
         });
@@ -3377,8 +3358,8 @@ export async function finishRecordingCapture(resources: CapturedResource[]): Pro
         err.message.includes('FILE_')
       ));
     setState('erro', {
-      errorTitle: isDownload ? 'Falha ao salvar arquivo' : 'Falha ao Salvar Gravação',
-      errorDetail: err?.message || 'Não foi possível empacotar os recursos gravados.',
+      errorTitle: isDownload ? t('errSaveTitle', currentLang) : t('errSaveRecTitle', currentLang),
+      errorDetail: err?.message || t('errSaveRecDetail', currentLang),
       isDownloadError: true,
       url: currentTabUrl
     });
@@ -3407,7 +3388,7 @@ async function triggerBrowserDownload(
   if (typeof chrome !== 'undefined' && chrome.downloads?.download) {
     return new Promise<void>((resolve, reject) => {
       let settled = false;
-      const cleanup = (finalPct = 100, finalStatus = 'Download concluído') => {
+      const cleanup = (finalPct = 100, finalStatus = t('downloadConcluido', currentLang)) => {
         if (settled) return;
         settled = true;
         clearTimeout(safetyTimer);
@@ -3420,7 +3401,7 @@ async function triggerBrowserDownload(
       };
 
       const safetyTimer = setTimeout(() => {
-        cleanup(100, 'Download concluído');
+        cleanup(100, t('downloadConcluido', currentLang));
         resolve();
       }, 30000);
 
@@ -3431,15 +3412,15 @@ async function triggerBrowserDownload(
       }).then((downloadId) => {
         if (!downloadId) {
           clearTimeout(safetyTimer);
-          cleanup(0, 'Falha no download');
-          const err = new Error('Falha ao iniciar o download: identificador não retornado pelo navegador.');
+          cleanup(0, t('falhaDownload', currentLang));
+          const err = new Error(t('falhaIniciarDownload', currentLang));
           (err as any).isDownloadError = true;
           reject(err);
           return;
         }
 
         if (onProgress) {
-          onProgress(95, 'Gravando arquivo no disco…');
+          onProgress(95, t('gravandoArquivo', currentLang));
         }
 
         if (chrome.downloads?.onChanged) {
@@ -3449,15 +3430,15 @@ async function triggerBrowserDownload(
                 try {
                   chrome.downloads?.onChanged?.removeListener(listener);
                 } catch {}
-                cleanup(100, 'Download concluído');
+                cleanup(100, t('downloadConcluido', currentLang));
                 resolve();
               } else if (delta.state.current === 'interrupted') {
                 try {
                   chrome.downloads?.onChanged?.removeListener(listener);
                 } catch {}
-                cleanup(0, 'Download interrompido');
-                const reason = (delta.error as any)?.current || (delta as any).error || 'Download interrompido pelo navegador.';
-                const err = new Error(typeof reason === 'string' ? reason : 'Download interrompido pelo navegador.');
+                cleanup(0, t('downloadInterrompido', currentLang));
+                const reason = (delta.error as any)?.current || (delta as any).error || t('downloadInterrompidoNav', currentLang);
+                const err = new Error(typeof reason === 'string' ? reason : t('downloadInterrompidoNav', currentLang));
                 (err as any).isDownloadError = true;
                 reject(err);
               }
@@ -3470,18 +3451,18 @@ async function triggerBrowserDownload(
             Boolean((chrome.downloads?.onChanged?.addListener as any)?.mock);
 
           if (isMockEnv && !(chrome.downloads as any).__manualEvents) {
-            cleanup(100, 'Download concluído');
+            cleanup(100, t('downloadConcluido', currentLang));
             resolve();
             return;
           }
         } else {
-          cleanup(100, 'Download concluído');
+          cleanup(100, t('downloadConcluido', currentLang));
           resolve();
         }
       }).catch((err) => {
         console.warn('chrome.downloads.download falhou:', err);
         clearTimeout(safetyTimer);
-        cleanup(0, 'Falha no download');
+        cleanup(0, t('falhaDownload', currentLang));
         if (err && typeof err === 'object') {
           (err as any).isDownloadError = true;
         }
@@ -3499,13 +3480,13 @@ function fallbackAnchorDownload(
   onProgress?: (pct: number, status: string) => void
 ): Promise<void> {
   return new Promise<void>((resolve) => {
-    if (onProgress) onProgress(95, 'Entregando arquivo…');
+    if (onProgress) onProgress(95, t('entregandoArquivo', currentLang));
     const a = document.createElement('a');
     a.href = blobUrl;
     a.download = filename;
     a.click();
     setTimeout(() => {
-      if (onProgress) onProgress(100, 'Download concluído');
+      if (onProgress) onProgress(100, t('downloadConcluido', currentLang));
       try {
         URL.revokeObjectURL(blobUrl);
       } catch {}
@@ -3645,7 +3626,7 @@ export async function updateActiveTab(tabOverride?: chrome.tabs.Tab) {
     if (!targetTab) {
       currentTabId = null;
       currentTabUrl = '';
-      currentTabTitle = 'Nenhuma aba ativa';
+      currentTabTitle = t('nenhumaAba', currentLang);
       const oTitle = document.getElementById('originTitle');
       const oUrl = document.getElementById('originUrl');
       if (oTitle) oTitle.textContent = currentTabTitle;
@@ -3663,12 +3644,12 @@ export async function updateActiveTab(tabOverride?: chrome.tabs.Tab) {
         return;
       }
       currentTabUrl = '';
-      currentTabTitle = targetTab.title || 'Aba ativa (identificação oculta)';
+      currentTabTitle = targetTab.title || t('abaAtivaOculta', currentLang);
       currentTabOrigin = '';
       const oTitle = document.getElementById('originTitle');
       const oUrl = document.getElementById('originUrl');
       if (oTitle) oTitle.textContent = currentTabTitle;
-      if (oUrl) oUrl.textContent = 'URL oculta pelo navegador · Permissão necessária';
+      if (oUrl) oUrl.textContent = t('urlOcultaPermissao', currentLang);
       updateSecurityPillForHiddenUrl();
       setState('sem_acesso');
       return;
@@ -3680,7 +3661,7 @@ export async function updateActiveTab(tabOverride?: chrome.tabs.Tab) {
     }
 
     currentTabUrl = targetTab.url;
-    currentTabTitle = targetTab.title || 'Página Web';
+    currentTabTitle = targetTab.title || t('paginaWeb', currentLang);
 
     let cleanHost = '';
     try {
@@ -3760,22 +3741,26 @@ export async function updateActiveTab(tabOverride?: chrome.tabs.Tab) {
   }
 }
 
-function syncCheckboxVisual(input: HTMLInputElement | null, visualBox: Element | null): void {
-  if (!input || !visualBox) return;
-  const checked = !!input.checked;
+function syncCheckVisual(visualBox: Element | null, checked: boolean): void {
+  if (!visualBox) return;
   visualBox.classList.toggle('checked', checked);
   visualBox.setAttribute('aria-checked', checked ? 'true' : 'false');
   const svgPath = visualBox.querySelector('svg path') as SVGGeometryElement | null;
   if (svgPath && typeof svgPath.getTotalLength === 'function') {
     try {
-      const len = Math.ceil(svgPath.getTotalLength());
-      if (len > 0) {
+      const len = Math.ceil(svgPath.getTotalLength()) + 1;
+      if (len > 1) {
         (visualBox as HTMLElement).style.setProperty('--check-len', String(len));
       }
     } catch {
       // ignore in non-layout DOM
     }
   }
+}
+
+function syncCheckboxVisual(input: HTMLInputElement | null, visualBox: Element | null): void {
+  if (!input || !visualBox) return;
+  syncCheckVisual(visualBox, !!input.checked);
 }
 
 function renderModeHelp(mode: 'zip' | 'html' | 'site' | 'images'): void {
@@ -3820,7 +3805,20 @@ export function applyLanguage(pref?: LangPreference): LangCode {
 
   if (currentState === 'ajuda') {
     renderModeHelp(activeHelpMode);
+  } else if (currentState === 'pronto') {
+    setState('pronto', lastProntoData);
+  } else if (
+    currentState === 'erro' ||
+    currentState === 'sem_acesso' ||
+    currentState === 'permissao' ||
+    currentState === 'gravacao_erro' ||
+    currentState === 'analisando' ||
+    currentState === 'inicio' ||
+    currentState === 'opcoes'
+  ) {
+    setState(currentState, lastErrorData);
   }
+  updateSecurityPill(currentTabUrl, 'ready');
   updateScrollLimitBadges();
   syncInfiniteScrollWarningBanners();
   renderFooterActions();
@@ -3834,7 +3832,7 @@ export function initSidePanel() {
   // [BUG 2] Fonte única de versão: lê manifest.json da extensão (versão completa X.Y.Z)
   const brandTag = document.getElementById('brandTag');
   if (brandTag) {
-    let ver = '0.9.0';
+    let ver = '0.9.2';
     if (typeof chrome !== 'undefined' && chrome.runtime?.getManifest) {
       try {
         ver = chrome.runtime.getManifest()?.version || ver;
@@ -3842,6 +3840,12 @@ export function initSidePanel() {
     }
     brandTag.textContent = ver.startsWith('v') ? ver : `v${ver}`;
   }
+
+  // Inicializa --check-len em todos os .t-check (checkboxes e radios)
+  document.querySelectorAll('.t-check').forEach((box) => {
+    const isChecked = box.getAttribute('aria-checked') === 'true' || box.classList.contains('checked');
+    syncCheckVisual(box, isChecked);
+  });
 
   // Aplica idioma salvo (Automático / Português / English)
   applyLanguage(getLangPreference());
@@ -4260,14 +4264,8 @@ export function initSidePanel() {
       recSw.className = 'switch-track off';
       recSw.setAttribute('aria-checked', 'false');
     }
-    if (autoCircle) {
-      autoCircle.classList.add('active');
-      autoCircle.innerHTML = '<div class="radio-dot"></div>';
-    }
-    if (recCircle) {
-      recCircle.classList.remove('active');
-      recCircle.innerHTML = '';
-    }
+    syncCheckVisual(autoCircle, true);
+    syncCheckVisual(recCircle, false);
     if (optAuto) {
       optAuto.classList.add('selected');
       optAuto.setAttribute('aria-checked', 'true');
@@ -4292,14 +4290,8 @@ export function initSidePanel() {
       autoSw.className = 'switch-track off';
       autoSw.setAttribute('aria-checked', 'false');
     }
-    if (recCircle) {
-      recCircle.classList.add('active');
-      recCircle.innerHTML = '<div class="radio-dot"></div>';
-    }
-    if (autoCircle) {
-      autoCircle.classList.remove('active');
-      autoCircle.innerHTML = '';
-    }
+    syncCheckVisual(recCircle, true);
+    syncCheckVisual(autoCircle, false);
     if (optRec) {
       optRec.classList.add('selected');
       optRec.setAttribute('aria-checked', 'true');
@@ -4491,16 +4483,16 @@ export function initSidePanel() {
         isCapturing = false;
         if (reason === 'target_closed') {
           setState('gravacao_erro', {
-            errorMsg: 'A aba foi fechada durante a captura.',
-            retainedText: '0 RECURSOS SALVOS',
+            errorMsg: t('abaFechada', currentLang),
+            retainedText: t('recursosSalvos0', currentLang),
             partialFilename: getLockedCaptureZipFilename(),
             isInterrupted: true,
             reason: 'tab_closed'
           });
         } else {
           setState('erro', {
-            errorTitle: 'Depuração encerrada',
-            errorDetail: 'A captura foi interrompida porque a depuração foi encerrada.',
+            errorTitle: t('depuracaoEncerrada', currentLang),
+            errorDetail: t('capturaInterrompidaDepuracao', currentLang),
             isDebuggerDetached: true,
             url: lockedCaptureUrl || currentTabUrl
           });
@@ -4589,7 +4581,7 @@ if (typeof window !== 'undefined') {
     setTargetTab: ({ url, title, html, tabId }: { url?: string; title?: string; html?: string; tabId?: number }) => {
       if (tabId !== undefined) currentTabId = tabId;
       currentTabUrl = (url && url !== 'null' && url !== 'undefined') ? url : '';
-      currentTabTitle = title || (currentTabUrl ? 'Página Web' : 'Aba ativa (identificação oculta)');
+      currentTabTitle = title || (currentTabUrl ? t('paginaWeb', currentLang) : t('abaAtivaOculta', currentLang));
       targetTabOverrideHtml = html || '';
       try {
         const orig = currentTabUrl ? new URL(currentTabUrl).origin : '';
@@ -4601,7 +4593,7 @@ if (typeof window !== 'undefined') {
       const oTitle = document.getElementById('originTitle');
       const oUrl = document.getElementById('originUrl');
       if (oTitle) oTitle.textContent = currentTabTitle;
-      if (oUrl) oUrl.textContent = currentTabUrl || 'URL oculta pelo navegador · Permissão necessária';
+      if (oUrl) oUrl.textContent = currentTabUrl || t('urlOcultaPermissao', currentLang);
 
       const access = checkPageAccessibility(currentTabUrl, currentTabTitle);
       updateSecurityPill(currentTabUrl);

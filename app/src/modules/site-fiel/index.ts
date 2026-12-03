@@ -31,6 +31,7 @@ export const siteFielModule: ExtractionModule = {
 
   async run(ctx: ModuleContext): Promise<RunResult> {
     const result = await captureFaithfulSite({
+      lang: ctx.lang,
       tabId: ctx.tabId,
       url: ctx.url,
       title: ctx.title,

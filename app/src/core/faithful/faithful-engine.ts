@@ -6,6 +6,7 @@ import { FaithfulCaptureOptions, FaithfulCaptureResult, CapturedResource, Faithf
 import { watchTargetTab } from './tab-guard';
 import { CdpNetworkRecorder, isDebuggerDetachedError, sanitizeUrlForStorage, MAX_CDP_RESOURCES, MAX_CDP_BYTES } from './cdp-recorder';
 import { performAutoscroll } from './autoscroll';
+import { ct, coreLang } from '../i18n-core';
 import {
   mapUrlToZipPath,
   rewriteHtmlDocument,
@@ -29,6 +30,7 @@ export async function captureFaithfulSite(
   options: FaithfulCaptureOptions
 ): Promise<FaithfulCaptureResult> {
   const tabId = options.tabId;
+  const lang = coreLang(options.lang);
   const pageUrl = options.url;
   const pageTitle = options.title || 'Site Fiel';
   const mode = options.mode || 'page';
@@ -43,6 +45,8 @@ export async function captureFaithfulSite(
   const files: Record<string, Uint8Array> = {};
   // Avisos de saída (links para fora do ZIP), gravados em _saida/ no fim
   const exitPages = new Map<string, string>();
+  // Subpáginas guardadas crus durante o crawl e reescritas só no fim: todo link acha o arquivo que já está no ZIP
+  const pendingSubPages: Array<{ html: string; baseUrl: string; zipPath: string; disableAppScripts: boolean; estimated: number }> = [];
   const urlToZipMap = new Map<string, string>();
   let totalBytes = 0;
   let brokenImagesCount = 0;
@@ -71,7 +75,7 @@ export async function captureFaithfulSite(
         if (!detachIsInterruption(err)) throw err;
       }
     } else if (tabId && typeof chrome !== 'undefined' && chrome.debugger) {
-      recorder = new CdpNetworkRecorder(tabId);
+      recorder = new CdpNetworkRecorder(tabId, undefined, lang);
       try {
         await recorder.start();
       } catch (cdpErr) {
@@ -118,7 +122,7 @@ export async function captureFaithfulSite(
       if (options.onProgress && scrollResult && typeof scrollResult.totalScrolled === 'number') {
         const scrolled = scrollResult.totalScrolled;
         const height = Math.max(scrollResult.finalHeight || 0, scrolled);
-        options.onProgress(scrolled, height, `Rolagem concluída: ${Math.round(scrolled)} px de ${Math.round(height)} px`);
+        options.onProgress(scrolled, height, ct('scrollDone', lang, Math.round(scrolled), Math.round(height)));
       }
     }
 
@@ -161,7 +165,7 @@ export async function captureFaithfulSite(
     mainHtml = mainHtml.replace(SOURCE_STAMP_RE, '');
 
     if (!isValidDocumentHtml(mainHtml)) {
-      throw new Error(`Falha crítica no Modo Fiel: DOM da página principal vazio ou inacessível (${pageUrl}).`);
+      throw new Error(ct('mainDomEmpty', lang, pageUrl));
     }
 
     // 4. Coleta recursos gravados pelo CDP ou fornecidos via customResources (gravação manual)
@@ -414,19 +418,15 @@ export async function captureFaithfulSite(
             totalBytes += subDownloads.addedBytes;
             externalAssetsCount += subDownloads.externalCount;
 
-            // Reescreve e salva a subpágina
-            const rewrittenSubHtml = rewriteHtmlDocument(
-              subHtml,
-              res.url || next.url,
-              actualSubPageZip,
-              urlToZipMap,
-              false,
-              isHeavySpa(res.url || next.url, subHtml),
-              exitPages
-            );
-            const encodedSub = new TextEncoder().encode(rewrittenSubHtml);
-            files[actualSubPageZip] = encodedSub;
-            totalBytes += encodedSub.byteLength;
+            // A reescrita da subpágina fica para depois do crawl (ver pendingSubPages)
+            pendingSubPages.push({
+              html: subHtml,
+              baseUrl: res.url || next.url,
+              zipPath: actualSubPageZip,
+              disableAppScripts: isHeavySpa(res.url || next.url, subHtml),
+              estimated: subHtml.length
+            });
+            totalBytes += subHtml.length;
           }
         } catch {
           if (guard?.reason) break; // fetch cancelado pela interrupção: não é falha de página
@@ -546,6 +546,14 @@ export async function captureFaithfulSite(
       }
     }
 
+    // 7.2 Reescreve as subpáginas com o mapa de URLs completo (todas já baixadas)
+    for (const sub of pendingSubPages) {
+      const rewrittenSub = rewriteHtmlDocument(sub.html, sub.baseUrl, sub.zipPath, urlToZipMap, false, sub.disableAppScripts, exitPages, lang);
+      const encodedSub = new TextEncoder().encode(rewrittenSub);
+      files[sub.zipPath] = encodedSub;
+      totalBytes += encodedSub.byteLength - sub.estimated;
+    }
+
     // 8. Reescreve e salva a página HTML principal
     const isSinglePage = mode === 'page';
     const disableAppScripts = isHeavySpa(pageUrl, mainHtml);
@@ -556,14 +564,15 @@ export async function captureFaithfulSite(
       urlToZipMap,
       isSinglePage,
       disableAppScripts,
-      exitPages
+      exitPages,
+      lang
     );
     const mainHtmlBytes = new TextEncoder().encode(rewrittenMainHtml);
     files['index.html'] = mainHtmlBytes;
     totalBytes += mainHtmlBytes.byteLength;
 
     // 8.0 Adiciona página de fallback offline amigável para rotas não capturadas
-    const fallbackHtml = generateOfflineFallbackHtml(pageTitle, pageUrl);
+    const fallbackHtml = generateOfflineFallbackHtml(pageTitle, pageUrl, lang);
     const fallbackBytes = new TextEncoder().encode(fallbackHtml);
     files['offline-fallback.html'] = fallbackBytes;
     totalBytes += fallbackBytes.byteLength;
@@ -598,15 +607,15 @@ export async function captureFaithfulSite(
     totalBytes += urlMapBytes.byteLength;
 
     // 9. Adiciona os scripts e instruções de abertura offline
-    files['README.txt'] = new TextEncoder().encode(generateReadmeText(pageTitle, pageUrl));
+    files['README.txt'] = new TextEncoder().encode(generateReadmeText(pageTitle, pageUrl, lang));
     files['abrir.bat'] = new TextEncoder().encode(generateAbrirBat());
-    files['abrir.ps1'] = new TextEncoder().encode(generateAbrirPs1());
-    files['abrir.sh'] = new TextEncoder().encode(generateAbrirSh());
+    files['abrir.ps1'] = new TextEncoder().encode(generateAbrirPs1(lang));
+    files['abrir.sh'] = new TextEncoder().encode(generateAbrirSh(lang));
 
     // 10. Gera o arquivo ZIP final (nunca entrega ZIP de captura cuja depuração caiu no meio)
     if (!guard?.reason) recorder?.throwIfDetached();
     const zipData = zipFilesProgressive(files, (written, total, name) => {
-      options.onProgress?.(written, total, `Montando ZIP: ${written}/${total} arquivos (${name})`);
+      options.onProgress?.(written, total, ct('zipProgress', lang, written, total, name));
     });
     const blob = new Blob([zipData], { type: 'application/zip' });
     const cleanName = safePath(pageTitle.toLowerCase().replace(/[^a-z0-9_-]/g, '-').replace(/-+/g, '-'));

@@ -46,7 +46,8 @@ describe('Opener Scripts Security and Navigation (FIEL-01, FIEL-07 & Multi-Page)
     expect(ps1).toContain('$e.Cancel = $true');
     expect(ps1).toContain('$script:parentProcess.Kill()');
     expect(ps1).toContain('[System.Diagnostics.Process]::GetCurrentProcess().Kill()');
-    expect(ps1).toContain('Pressione Ctrl+C para encerrar quando terminar.');
+    expect(generateAbrirPs1('pt')).toContain('Pressione Ctrl+C para encerrar quando terminar.');
+    expect(ps1).toContain('Press Ctrl+C to stop when you are done.');
     expect(ps1).toContain('Stop-PluckServer');
   });
 
@@ -100,12 +101,13 @@ describe('Opener Scripts Security and Navigation (FIEL-01, FIEL-07 & Multi-Page)
     expect(sh).toContain('offline-fallback.html');
   });
 
-  it('generateOfflineFallbackHtml gera documento HTML válido e amigável orientando uso de Páginas vinculadas / Site inteiro', () => {
-    const fallback = generateOfflineFallbackHtml('ArtCraft', 'https://getartcraft.com');
+  it('generateOfflineFallbackHtml gera documento HTML válido e amigável orientando uso do modo Site inteiro', () => {
+    const fallback = generateOfflineFallbackHtml('ArtCraft', 'https://getartcraft.com', 'pt');
     expect(fallback).toContain('<!DOCTYPE html>');
     expect(fallback).toContain('Página não capturada neste pacote');
     expect(fallback).toContain('Esta página');
-    expect(fallback).toContain('Páginas vinculadas');
+    expect(fallback).not.toContain('Páginas vinculadas');
+    expect(fallback).not.toContain('FigCraft');
     expect(fallback).toContain('Site inteiro');
     expect(fallback).toContain('href="index.html"');
   });
@@ -132,7 +134,7 @@ describe('Opener Scripts Security and Navigation (FIEL-01, FIEL-07 & Multi-Page)
   });
 
   it('README.txt documenta isolamento em 127.0.0.1 e orientações de navegação offline', () => {
-    const readme = generateReadmeText('Site Teste', 'https://teste.com');
+    const readme = generateReadmeText('Site Teste', 'https://teste.com', 'pt');
     expect(readme).toContain('127.0.0.1');
     expect(readme).toContain('Esta página');
     expect(readme).toContain('Site inteiro');

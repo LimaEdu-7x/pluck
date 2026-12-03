@@ -7,6 +7,7 @@ export interface ResourceItem {
 
 export interface ModuleContext {
   tabId?: number;
+  lang?: string; // idioma da UI para textos gerados no pacote
   url: string;
   title: string;
   html: string;

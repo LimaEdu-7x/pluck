@@ -1,3 +1,4 @@
+import { ct, coreLang, type CoreLang } from '../i18n-core';
 // Gerenciador do Modo Gravação Manual do Pluck (SPEC-v12)
 // Grava interações sob a página atual; se mudar de página, para e devolve erro com o endereço.
 
@@ -29,17 +30,18 @@ export function normalizePageUrlForSession(urlStr: string): string {
   }
 }
 
-export function formatNavigationErrorMessage(targetUrl: string): string {
+export function formatNavigationErrorMessage(targetUrl: string, lang: CoreLang = 'en'): string {
   try {
     const u = new URL(targetUrl);
     const display = `${u.hostname}${u.pathname !== '/' ? u.pathname : ''}`;
-    return `A gravação vale só para a página onde começou. Você saiu de ${display}.`;
+    return ct('sessionLeft', lang, display);
   } catch {
-    return `A gravação vale só para a página onde começou. Você saiu de ${targetUrl}.`;
+    return ct('sessionLeft', lang, targetUrl);
   }
 }
 
 export class SessionRecorder {
+  constructor(private lang: () => string = () => 'en') {}
   private state: RecordingState = {
     isRecording: false,
     tabId: null,
@@ -96,7 +98,7 @@ export class SessionRecorder {
     if (customRecorder) {
       this.recorder = customRecorder;
     } else if (typeof chrome !== 'undefined' && chrome.debugger) {
-      this.recorder = new CdpNetworkRecorder(tabId);
+      this.recorder = new CdpNetworkRecorder(tabId, undefined, this.lang());
       try {
         await this.recorder.start();
       } catch (err) {
@@ -129,7 +131,7 @@ export class SessionRecorder {
       // O usuário mudou de página! Trava e gera o erro
       this.state.navigatedAway = true;
       this.state.navigatedToUrl = newUrl;
-      const errorMsg = formatNavigationErrorMessage(newUrl);
+      const errorMsg = formatNavigationErrorMessage(newUrl, coreLang(this.lang()));
       this.state.errorMessage = errorMsg;
 
       // Desvincula listener de navegação

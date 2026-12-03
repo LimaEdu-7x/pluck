@@ -1,3 +1,4 @@
+import { ct, coreLang, type CoreLang } from '../i18n-core';
 // Gravador de Rede CDP via chrome.debugger (Captura 100% fiel de tráfego)
 
 import { CapturedResource } from './types';
@@ -105,15 +106,17 @@ export class CdpNetworkRecorder {
 
   private origin = '';
 
+  private lang: CoreLang = 'en';
   /** `originUrl` opcional: sem ele, a origem vem da primeira navegação do frame principal (o reload do início). */
-  constructor(tabId: number, originUrl?: string) {
+  constructor(tabId: number, originUrl?: string, lang?: string) {
     this.tabId = tabId;
+    this.lang = coreLang(lang);
     if (originUrl) this.origin = originOfUrl(originUrl);
   }
 
   public async start(): Promise<void> {
     if (typeof chrome === 'undefined' || !chrome.debugger) {
-      throw new Error('API chrome.debugger não disponível.');
+      throw new Error(ct('debuggerApi', this.lang));
     }
 
     try {
@@ -123,7 +126,7 @@ export class CdpNetworkRecorder {
       if (err?.message?.includes('Already attached')) {
         this.attached = true;
       } else {
-        throw new Error(`Falha ao anexar depurador CDP: ${err?.message || String(err)}`);
+        throw new Error(ct('attachFail', this.lang, err?.message || String(err)));
       }
     }
 

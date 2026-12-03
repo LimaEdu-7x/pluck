@@ -3,6 +3,7 @@ import { generateReplayShim } from './replay-shim';
 import { isLocalhostPage, isPrivateIpOrHost } from '../security/url-guard';
 import { cleanFormValues, cleanAllElementUrlTokens, cleanUrlTokens, isBrowserExtensionUrl, decodeHtmlEntities } from '../security/privacy-cleaner';
 import { generateExitWarningHtml, type ExitWarningLang } from '../../ui/exit-warning';
+import type { CoreLang } from '../i18n-core';
 
 // Pasta do ZIP com os avisos de saída (um HTML por destino externo)
 export const EXIT_WARNING_DIR = '_saida';
@@ -398,7 +399,8 @@ export function injectFetchInterceptor(
   doc: Document,
   currentZipPath: string,
   urlToZipMap: Map<string, string>,
-  pageUrl = ''
+  pageUrl = '',
+  lang: CoreLang = 'en'
 ): void {
   // Mesmo critério do urlmap.json: sem extensão do navegador, sem token. Só entra o que foi gravado no ZIP
   // (o mapa já chega só com o que o próprio site pediu). Não comparar com o HTML reescrito: lá os externos
@@ -434,7 +436,7 @@ export function injectFetchInterceptor(
 
   const script = doc.createElement('script');
   script.id = '__pluck_replay_shim__';
-  script.textContent = generateReplayShim(mapObj);
+  script.textContent = generateReplayShim(mapObj, lang);
 
   if (head.firstChild) {
     head.insertBefore(script, head.firstChild.nextSibling || head.firstChild);
@@ -452,7 +454,8 @@ export function rewriteHtmlDocument(
   urlToZipMap: Map<string, string>,
   _isSinglePageScope = false,
   disableAppScripts = false,
-  exitPages: Map<string, string> = new Map()
+  exitPages: Map<string, string> = new Map(),
+  lang: CoreLang = 'en'
 ): string {
   // Protege contra bug do parser do happy-dom onde tags <style> aninhadas em <svg> fecham prematuramente o body
   const svgStyleStore: string[] = [];
@@ -471,7 +474,7 @@ export function rewriteHtmlDocument(
   sanitizeSensitiveFields(doc);
   cleanAllElementUrlTokens(doc, pageUrl);
   injectFaithfulCsp(doc);
-  injectFetchInterceptor(doc, currentZipPath, urlToZipMap, pageUrl);
+  injectFetchInterceptor(doc, currentZipPath, urlToZipMap, pageUrl, lang);
 
   // [FIEL-08] Remove tags de pré-resolução DNS que vazam consultas externas
   const dnsLinks = doc.querySelectorAll('link[rel="dns-prefetch"], link[rel="preconnect"]');
@@ -697,7 +700,7 @@ export function rewriteHtmlDocument(
   // Links <a href>: página gravada aponta para o arquivo. Qualquer outro http(s) (fora do ZIP, em qualquer modo)
   // passa pelo aviso de saída, que volta para a página capturada ou abre o site original.
   const anchors = doc.querySelectorAll('a[href]');
-  const exitLang: ExitWarningLang = typeof navigator !== 'undefined' && /^pt/i.test(navigator.language || '') ? 'pt' : 'en';
+  const exitLang: ExitWarningLang = lang;
   for (let i = 0; i < anchors.length; i++) {
     const a = anchors[i];
     const href = a.getAttribute('href');
@@ -710,9 +713,12 @@ export function rewriteHtmlDocument(
     if (href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:')) continue;
     try {
       const resolvedUrl = new URL(href, pageUrl).href;
-      const cleanUrl = resolvedUrl.split('?')[0];
+      // #hash nunca faz parte da chave do mapa: a página é a mesma; ?query é tentada antes de cair para a página sem query
+      const noHash = resolvedUrl.split('#')[0];
+      const cleanUrl = noHash.split('?')[0];
       const targetZip =
         urlToZipMap.get(resolvedUrl) ||
+        urlToZipMap.get(noHash) ||
         urlToZipMap.get(href) ||
         urlToZipMap.get(cleanUrl);
       if (targetZip) {

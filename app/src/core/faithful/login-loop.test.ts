@@ -31,6 +31,7 @@ describe('loop de login da copia offline', () => {
     expect(shim).toContain('pluck-doc-loads');
     expect(shim).toContain('loads.length > 5');
     expect(shim).toContain('window.stop()');
-    expect(shim).toContain('Redirecionamento interrompido');
+    expect(shim).toContain('Redirect interrupted');
+    expect(generateReplayShim({}, 'pt')).toContain('Redirecionamento interrompido');
   });
 });

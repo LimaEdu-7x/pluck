@@ -1,10 +1,11 @@
 // Utilitários para gerar scripts de abertura local e README offline dentro do pacote ZIP
+import { coreLang, type CoreLang } from '../i18n-core';
 
-export function generateReadmeText(siteTitle: string, siteUrl: string): string {
+function readmePt(siteTitle: string, siteUrl: string): string {
   return `========================================================================
 CLONE FIEL OFFLINE — ${siteTitle.toUpperCase()}
 Origem: ${siteUrl}
-Gerado com: Pluck v0.8.1 (Extrator Web 100% Local)
+Gerado com: Pluck v0.9.1 (Extrator Web 100% Local)
 ========================================================================
 
 COMO VISUALIZAR ESTE CLONE COM FIDELIDADE TOTAL:
@@ -31,10 +32,10 @@ COMO VISUALIZAR ESTE CLONE COM FIDELIDADE TOTAL:
    Ele inicia um servidor HTTP local vinculado a 127.0.0.1 em uma porta dinâmica livre.
 
 4. NAVEGAÇÃO ENTRE PÁGINAS E ROTAS:
-   Se este pacote foi gerado no modo "Esta página", subpáginas não capturadas
-   exibirão uma página de aviso orientando a captura nos modos "Páginas vinculadas"
-   ou "Site inteiro". Nos modos vinculados ou site inteiro, todas as páginas
-   capturadas podem ser navegadas normalmente com todas as animações preservadas.
+   Se este pacote foi gerado no modo "Esta página", as subpáginas que não foram capturadas
+   exibem uma página de aviso. Para navegar entre as páginas do site, faça a captura no modo
+   "Site inteiro": nele, as páginas capturadas podem ser navegadas normalmente, com as
+   animações preservadas.
 
 5. PRIVACIDADE E SEGURANÇA:
    Este clone contém uma política de segurança (Content-Security-Policy)
@@ -46,13 +47,98 @@ COMO VISUALIZAR ESTE CLONE COM FIDELIDADE TOTAL:
 `;
 }
 
+export function generateReadmeText(siteTitle: string, siteUrl: string, lang: CoreLang = 'en'): string {
+  return coreLang(lang) === 'pt' ? readmePt(siteTitle, siteUrl) : readmeEn(siteTitle, siteUrl);
+}
+
+function readmeEn(siteTitle: string, siteUrl: string): string {
+  return `========================================================================
+FAITHFUL OFFLINE CLONE — ${siteTitle.toUpperCase()}
+Source: ${siteUrl}
+Generated with: Pluck v0.9.1 (100% Local Web Extractor)
+========================================================================
+
+HOW TO VIEW THIS CLONE WITH FULL FIDELITY:
+
+1. WHY NOT DOUBLE-CLICK "index.html" DIRECTLY (file://)?
+   Modern browsers (Edge, Chrome, Firefox, Safari) block JavaScript modules
+   (<script type="module">), web fonts (WOFF2) and asynchronous requests by
+   default under the file:// protocol (CORS error: "URL scheme must be http or https").
+   If you open it by double-clicking, the site may lose animations,
+   interactions and fonts.
+
+2. HOW TO OPEN ON WINDOWS:
+   Double-click the file:
+   -> "abrir.bat"
+   It starts a lightweight local server built into Windows, bound strictly to
+   the loopback address 127.0.0.1 on a free dynamic port (no need to install
+   Python, Node.js or any other program), and opens the page in your default browser.
+
+3. HOW TO OPEN ON MAC OR LINUX:
+   Open a terminal in this folder and run:
+   -> "sh abrir.sh"
+   It starts a local HTTP server bound to 127.0.0.1 on a free dynamic port.
+
+4. NAVIGATION BETWEEN PAGES AND ROUTES:
+   If this package was made in "This page" mode, subpages that were not captured show a
+   notice page. To browse the pages of the site, capture in "Entire site" mode: in it, the
+   captured pages can be browsed normally, with their animations preserved.
+
+5. PRIVACY AND SECURITY:
+   This clone contains a security policy (Content-Security-Policy) that blocks
+   any external telemetry, trackers or communication with remote servers. The
+   local server binds only to the loopback address 127.0.0.1 and restricts
+   requests strictly to the files in this clone's folder. All processing is 100% local.
+========================================================================
+`;
+}
+
 export function generateAbrirBat(): string {
   return `@echo off
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0abrir.ps1"
 `;
 }
 
-export function generateAbrirPs1(): string {
+// Mensagens que o usuário lê no console de abrir.ps1 / abrir.sh e nas respostas do servidor local
+const SCRIPT_MSG = {
+  pt: {
+    title: 'Pluck - Servidor Local para Clone Fiel',
+    active: 'Servidor ativo em',
+    bound: 'Vinculado exclusivamente a 127.0.0.1 (sem exposicao na rede)',
+    dir: 'Diretorio',
+    ctrlHint: 'Pressione Ctrl+C para encerrar quando terminar.',
+    ctrlC: 'Ctrl+C recebido. Encerrando servidor e liberando porta...',
+    stopped: 'Servidor encerrado e porta liberada.',
+    host403: '403 Proibido: Host nao permitido',
+    path403: '403 Proibido: Acesso fora do diretorio do clone',
+    apiOffline: 'Copia offline: API indisponivel',
+    nf404: '404 Nao Encontrado',
+    shStart: 'Iniciando servidor local do Pluck vinculado a 127.0.0.1...',
+    shNeed: 'Erro: Python ou Node.js necessário para abrir no Linux/macOS.',
+    shOpen: 'Abra',
+    shOpenEnd: 'no seu navegador.'
+  },
+  en: {
+    title: 'Pluck - Local Server for Faithful Clone',
+    active: 'Server running at',
+    bound: 'Bound only to 127.0.0.1 (not exposed to the network)',
+    dir: 'Folder',
+    ctrlHint: 'Press Ctrl+C to stop when you are done.',
+    ctrlC: 'Ctrl+C received. Stopping server and releasing the port...',
+    stopped: 'Server stopped and port released.',
+    host403: '403 Forbidden: Host not allowed',
+    path403: '403 Forbidden: Access outside the clone folder',
+    apiOffline: 'Offline copy: API unavailable',
+    nf404: '404 Not Found',
+    shStart: 'Starting local Pluck server bound to 127.0.0.1...',
+    shNeed: 'Error: Python or Node.js is required to open on Linux/macOS.',
+    shOpen: 'Open',
+    shOpenEnd: 'in your browser.'
+  }
+};
+
+export function generateAbrirPs1(lang: CoreLang = 'en'): string {
+  const M = SCRIPT_MSG[coreLang(lang)];
   return `# Servidor HTTP Local Ultraleve e Seguro do Pluck para Clone Fiel
 $baseDir = $PSScriptRoot
 if (-not $baseDir) {
@@ -73,11 +159,11 @@ $script:listener.Start()
 $listener = $script:listener
 
 Write-Host "===================================================" -ForegroundColor Cyan
-Write-Host "Pluck - Servidor Local para Clone Fiel" -ForegroundColor Cyan
-Write-Host "Servidor ativo em http://127.0.0.1:$port/" -ForegroundColor Green
-Write-Host "Vinculado exclusivamente a 127.0.0.1 (sem exposicao na rede)" -ForegroundColor Gray
-Write-Host "Diretorio: $baseDir" -ForegroundColor Gray
-Write-Host "Pressione Ctrl+C para encerrar quando terminar." -ForegroundColor Yellow
+Write-Host "${M.title}" -ForegroundColor Cyan
+Write-Host "${M.active} http://127.0.0.1:$port/" -ForegroundColor Green
+Write-Host "${M.bound}" -ForegroundColor Gray
+Write-Host "${M.dir}: $baseDir" -ForegroundColor Gray
+Write-Host "${M.ctrlHint}" -ForegroundColor Yellow
 Write-Host "===================================================" -ForegroundColor Cyan
 
 if (-not $env:PLUCK_NO_BROWSER) {
@@ -182,7 +268,7 @@ $script:running = $true
 $cancelHandler = [ConsoleCancelEventHandler]{
   param($sender, $e)
   $e.Cancel = $true
-  Write-Host "\`nCtrl+C recebido. Encerrando servidor e liberando porta..." -ForegroundColor Yellow
+  Write-Host "\`n${M.ctrlC}" -ForegroundColor Yellow
   Stop-PluckServer
   if ($script:parentProcess) {
     try {
@@ -234,7 +320,7 @@ try {
       $hostHdr = [string]$req.Headers['Host']
       if ($hostHdr -ne "127.0.0.1:$port" -and $hostHdr -ne "localhost:$port") {
         $res.StatusCode = 403
-        $msg = [System.Text.Encoding]::UTF8.GetBytes("403 Proibido: Host nao permitido")
+        $msg = [System.Text.Encoding]::UTF8.GetBytes("${M.host403}")
         $res.OutputStream.Write($msg, 0, $msg.Length)
         continue
       }
@@ -251,7 +337,7 @@ try {
       $root = $baseDir.TrimEnd('\\') + '\\'
       if (-not ($targetPath.Equals($baseDir.TrimEnd('\\'), [System.StringComparison]::OrdinalIgnoreCase) -or $targetPath.StartsWith($root, [System.StringComparison]::OrdinalIgnoreCase))) {
         $res.StatusCode = 403
-        $msg = [System.Text.Encoding]::UTF8.GetBytes("403 Proibido: Acesso fora do diretorio do clone")
+        $msg = [System.Text.Encoding]::UTF8.GetBytes("${M.path403}")
         $res.OutputStream.Write($msg, 0, $msg.Length)
         continue
       }
@@ -270,7 +356,7 @@ try {
       if ($rawPath.StartsWith('api/', [System.StringComparison]::OrdinalIgnoreCase)) {
         $res.ContentType = 'application/json; charset=utf-8'
         $res.StatusCode = 404
-        $apiMsg = [System.Text.Encoding]::UTF8.GetBytes('{"error":"offline","message":"Copia offline: API indisponivel"}')
+        $apiMsg = [System.Text.Encoding]::UTF8.GetBytes('{"error":"offline","message":"${M.apiOffline}"}')
         $res.OutputStream.Write($apiMsg, 0, $apiMsg.Length)
         continue
       }
@@ -320,7 +406,7 @@ try {
           $res.OutputStream.Write($bytes, 0, $bytes.Length)
         } else {
           $res.StatusCode = 404
-          $err = [System.Text.Encoding]::UTF8.GetBytes("404 Nao Encontrado: $rawPath")
+          $err = [System.Text.Encoding]::UTF8.GetBytes("${M.nf404}: $rawPath")
           $res.OutputStream.Write($err, 0, $err.Length)
         }
       }
@@ -338,14 +424,15 @@ try {
     try { $listener.Stop() } catch {}
     try { $listener.Close() } catch {}
   }
-  Write-Host "Servidor encerrado e porta liberada." -ForegroundColor Green
+  Write-Host "${M.stopped}" -ForegroundColor Green
 }
 `;
 }
 
-export function generateAbrirSh(): string {
+export function generateAbrirSh(lang: CoreLang = 'en'): string {
+  const M = SCRIPT_MSG[coreLang(lang)];
   return `#!/bin/sh
-echo "Iniciando servidor local do Pluck vinculado a 127.0.0.1..."
+echo "${M.shStart}"
 PORT=$(python3 -c "import socket; s=socket.socket(); s.bind(('127.0.0.1', 0)); print(s.getsockname()[1]); s.close()" 2>/dev/null || echo 8080)
 if command -v python3 >/dev/null 2>&1; then
     python3 -c "import http.server, socketserver, os, sys, json
@@ -363,7 +450,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return p
     def do_GET(self):
         if self.path.split('?')[0].startswith('/api/'):
-            body = json.dumps({'error': 'offline', 'message': 'Copia offline: API indisponivel'}).encode()
+            body = json.dumps({'error': 'offline', 'message': '${M.apiOffline}'}).encode()
             self.send_response(404)
             self.send_header('Content-Type', 'application/json; charset=utf-8')
             self.send_header('Content-Length', str(len(body)))
@@ -384,7 +471,7 @@ elif command -v python >/dev/null 2>&1; then
 elif command -v npx >/dev/null 2>&1; then
     npx serve -l "$PORT" . &
 else
-    echo "Erro: Python ou Node.js necessário para abrir no Linux/macOS."
+    echo "${M.shNeed}"
     exit 1
 fi
 
@@ -395,7 +482,7 @@ if command -v xdg-open >/dev/null 2>&1; then
 elif command -v open >/dev/null 2>&1; then
     open "$URL"
 else
-    echo "Abra $URL no seu navegador."
+    echo "${M.shOpen} $URL ${M.shOpenEnd}"
 fi
 `;
 }
@@ -410,16 +497,40 @@ function escapeHtml(str: string): string {
     .replace(/'/g, '&#39;');
 }
 
-export function generateOfflineFallbackHtml(siteTitle: string, siteUrl: string): string {
-  const safeTitle = escapeHtml(siteTitle || 'Página');
+const FALLBACK_TEXT = {
+  pt: {
+    htmlLang: 'pt-BR',
+    untitled: 'Página',
+    docTitle: 'Página não capturada — Pluck Offline',
+    pill: 'Pluck · Navegação Offline',
+    h1: 'Página não capturada neste pacote',
+    p1: (t: string, u: string) => `Esta subpágina ou rota de <strong>${t}</strong> (${u}) não está disponível neste pacote porque a captura foi realizada no modo <strong>Esta página</strong>.`,
+    notice: '<strong>Como navegar em todas as páginas deste site?</strong><br>Para navegar entre as páginas internas deste site com 100% de fidelidade e todas as animações preservadas, realize a captura no Pluck no modo <strong>Site inteiro</strong>.',
+    back: '← Voltar para a Página Principal'
+  },
+  en: {
+    htmlLang: 'en',
+    untitled: 'Page',
+    docTitle: 'Page not captured — Pluck Offline',
+    pill: 'Pluck · Offline Navigation',
+    h1: 'Page not captured in this package',
+    p1: (t: string, u: string) => `This subpage or route of <strong>${t}</strong> (${u}) is not available in this package because the capture was made in <strong>This page</strong> mode.`,
+    notice: '<strong>How do I browse all pages of this site?</strong><br>To browse the internal pages of this site with 100% fidelity and all animations preserved, capture it in Pluck using <strong>Entire site</strong> mode.',
+    back: '← Back to the main page'
+  }
+};
+
+export function generateOfflineFallbackHtml(siteTitle: string, siteUrl: string, lang: CoreLang = 'en'): string {
+  const L = FALLBACK_TEXT[coreLang(lang)];
+  const safeTitle = escapeHtml(siteTitle || L.untitled);
   const safeUrl = escapeHtml(siteUrl || '');
   return `<!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="${L.htmlLang}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none';">
-  <title>Página não capturada — Pluck Offline</title>
+  <title>${L.docTitle}</title>
   <style>
     :root {
       --bg: #090a0f;
@@ -531,14 +642,13 @@ export function generateOfflineFallbackHtml(siteTitle: string, siteUrl: string):
 </head>
 <body>
   <div class="card">
-    <div class="pill"><span class="dot"></span> Pluck · Navegação Offline</div>
-    <h1>Página não capturada neste pacote</h1>
-    <p>Esta subpágina ou rota de <strong>${safeTitle}</strong> (${safeUrl}) não está disponível neste pacote porque a captura foi realizada no modo <strong>Esta página</strong>.</p>
+    <div class="pill"><span class="dot"></span> ${L.pill}</div>
+    <h1>${L.h1}</h1>
+    <p>${L.p1(safeTitle, safeUrl)}</p>
     <div class="notice-box">
-      <strong>Como navegar em todas as páginas deste site?</strong><br>
-      Para navegar entre todas as páginas internas (como <em>FigCraft</em>, <em>EffectCraft</em>, <em>WordCraft</em>, <em>Lineup</em> e demais ferramentas) com 100% de fidelidade e todas as animações preservadas, realize a captura no Pluck utilizando o escopo <strong>Páginas vinculadas</strong> ou <strong>Site inteiro</strong>.
+      ${L.notice}
     </div>
-    <a href="index.html" class="btn">← Voltar para a Página Principal</a>
+    <a href="index.html" class="btn">${L.back}</a>
   </div>
 </body>
 </html>

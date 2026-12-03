@@ -119,10 +119,12 @@ export function createMetricRow(label: string, val: string, valClass?: string): 
 }
 
 
-const MESES_FICHA = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+const MESES_FICHA_PT = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+const MESES_FICHA_EN = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
 /** Data da ficha no estilo datilografado: "27 NOV 2026 · 14:32" (hora local). */
-export function formatFichaStamp(d: Date): string {
+export function formatFichaStamp(d: Date, lang: 'pt' | 'en' = 'pt'): string {
   const p = (n: number) => String(n).padStart(2, '0');
-  return `${p(d.getDate())} ${MESES_FICHA[d.getMonth()]} ${d.getFullYear()} · ${p(d.getHours())}:${p(d.getMinutes())}`;
+  const months = lang === 'en' ? MESES_FICHA_EN : MESES_FICHA_PT;
+  return `${p(d.getDate())} ${months[d.getMonth()]} ${d.getFullYear()} · ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
