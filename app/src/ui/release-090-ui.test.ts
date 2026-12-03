@@ -75,7 +75,7 @@ describe('Release 0.9.0 UI: Versão, i18n, Ajuda (?), Checkboxes e Aviso de Saí
   });
 
   describe('(2) i18n PT/EN + _locales + engrenagem no cabeçalho', () => {
-    it('manifest usa __MSG_extName__ / __MSG_extDescription__ com default_locale en e _locales pt_BR, pt_PT e en', () => {
+    it('manifest usa __MSG_extName__ / __MSG_extDescription__ com default_locale en e _locales pt_BR, pt_PT e en dentro dos limites', () => {
       const appRoot = path.resolve(__dirname, '../..');
       const manifest = JSON.parse(fs.readFileSync(path.join(appRoot, 'manifest.json'), 'utf-8'));
       const ptBrMsg = JSON.parse(fs.readFileSync(path.join(appRoot, 'public/_locales/pt_BR/messages.json'), 'utf-8'));
@@ -85,12 +85,23 @@ describe('Release 0.9.0 UI: Versão, i18n, Ajuda (?), Checkboxes e Aviso de Saí
       expect(manifest.name).toBe('__MSG_extName__');
       expect(manifest.description).toBe('__MSG_extDescription__');
       expect(manifest.default_locale).toBe('en');
-      expect(ptBrMsg.extName.message).toBe('Pluck');
-      expect(ptPtMsg.extName.message).toBe('Pluck');
-      expect(enMsg.extName.message).toBe('Pluck');
-      expect(ptBrMsg.extDescription.message).toContain('Extrator');
-      expect(ptPtMsg.extDescription.message).toContain('Extrator');
-      expect(enMsg.extDescription.message).toContain('extractor');
+
+      expect(ptBrMsg.extName.message).toBe('Pluck - Baixar Sites');
+      expect(ptPtMsg.extName.message).toBe('Pluck - Baixar Sites');
+      expect(enMsg.extName.message).toBe('Pluck - Website Downloader');
+      expect(ptBrMsg.extName.message.length).toBeLessThanOrEqual(45);
+      expect(ptPtMsg.extName.message.length).toBeLessThanOrEqual(45);
+      expect(enMsg.extName.message.length).toBeLessThanOrEqual(45);
+
+      expect(ptBrMsg.extDescription.message).toContain('abrir.bat');
+      expect(ptPtMsg.extDescription.message).toContain('abrir.bat');
+      expect(enMsg.extDescription.message).toContain('abrir.bat');
+      expect(ptBrMsg.extDescription.message.length).toBeLessThanOrEqual(132);
+      expect(ptPtMsg.extDescription.message.length).toBeLessThanOrEqual(132);
+      expect(enMsg.extDescription.message.length).toBeLessThanOrEqual(132);
+
+      setupDom('pt-BR');
+      expect(document.querySelector('#panelHeader .brand-name')?.textContent).toBe('Pluck');
     });
 
     it('navegador pt usa português; qualquer outro idioma (ex: fr-FR, en-US) usa inglês', () => {

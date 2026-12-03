@@ -1,10 +1,10 @@
 {
   "extName": {
-    "message": "Pluck",
+    "message": "Pluck - Baixar Sites",
     "description": "Nome da extensão"
   },
   "extDescription": {
-    "message": "Extrator e arquivador web 100% local e seguro.",
-    "description": "Descrição da extensão"
+    "message": "Baixe páginas e mídias localmente no navegador. O ZIP inclui abrir.bat para ver o site capturado no seu computador.",
+    "description": "Descrição curta da extensão"
   }
 }
