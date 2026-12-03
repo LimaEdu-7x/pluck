@@ -1,52 +1,77 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/hero3-dark.svg" />
-  <img src="assets/hero3-light.svg" alt="Pluck — Painel lateral com modos de captura, barra de progresso, cronômetro, saída em ZIP ou HTML único e remoção de senhas e tokens." width="100%" />
+  <img src="assets/hero3-light.svg" alt="Pluck 0.9.0 — Painel lateral com modos de captura, ajuda por modo, opções de rolagem, idiomas PT/EN e saída em ZIP ou HTML único." width="100%" />
 </picture>
 
-# Pluck
+<p align="center">
+  <a href="https://microsoftedge.microsoft.com/addons/detail/bnpnloioadeaigepcjdnendgpanknkaa" title="Obter para Microsoft Edge">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/edge-addons-dark.svg" />
+      <img src="assets/edge-addons-light.svg" alt="Obter para Microsoft Edge" width="420" />
+    </picture>
+  </a>
+</p>
 
-Extensão para Chrome e Edge que salva a página aberta para ver offline, em ZIP completo ou num único arquivo HTML. Tudo acontece no seu navegador: nada é enviado a servidores.
+# Pluck (v0.9.0)
+
+Extensão para Chrome e Edge (**Pluck - Baixar Sites** em português / **Pluck - Website Downloader** em inglês) que salva páginas, sites e mídias diretamente no seu navegador, com processamento **100% local**.
+
+## Idiomas (PT / EN)
+
+- **Detecção automática:** navegadores em português (`pt_BR`, `pt_PT`) exibem a interface em português; qualquer outro idioma usa inglês.
+- **Engrenagem no cabeçalho:** permite alternar e salvar manualmente entre **Automático**, **Português** e **English**.
 
 ## Como instalar
 
-Por usar o depurador do navegador para o Modo Fiel, esta edição é instalada manualmente em modo de desenvolvedor:
-
-1. Baixe ou clone este repositório.
-2. Abra `chrome://extensions` (Chrome) ou `edge://extensions` (Edge).
-3. Ative o **Modo do desenvolvedor**.
-4. Clique em **Carregar sem compactação** e selecione a pasta `extensao/`.
+1. **Microsoft Edge Add-ons:** clique no botão **Obter para Microsoft Edge** acima.
+2. **Instalação manual (modo desenvolvedor):**
+   - Baixe ou clone este repositório.
+   - Abra `chrome://extensions` (Chrome) ou `edge://extensions` (Edge).
+   - Ative o **Modo do desenvolvedor**, clique em **Carregar sem compactação** e selecione a pasta `extensao/`.
 
 ## Modos de captura
 
-- **Esta página (cópia fiel):** salva HTML, estilos, fontes, imagens e recursos dinâmicos em ZIP para abrir offline. Usa o **Modo Fiel via Chrome DevTools Protocol** (`debugger`) e rolagem automática para capturar conteúdo carregado sob demanda.
-- **Só HTML:** gera um único arquivo `.html` independente com estilos e imagens embutidos (sem scripts).
-- **Site inteiro:** percorre páginas vinculadas da mesma origem e empacota em ZIP, com opções de limite de páginas e teto de tamanho em MB.
-- **Somente mídias:** extrai imagens e arquivos de mídia da página em pastas organizadas no ZIP.
+Cada modo conta com o botão **`?`** no painel para consultar o que captura, o que não captura e os limites gerais antes de iniciar:
 
-## Controles e limites
+- **Esta página (cópia fiel):** baixa a página visível com estilos, fontes, imagens e recursos carregados em um pacote ZIP pronto para abrir localmente.
+- **Só HTML:** gera um único arquivo `.html` leve da página atual (imagens e vídeos continuam apontando para o site original e exigem internet).
+- **Site inteiro:** segue links internos do mesmo site com limites configuráveis de páginas (padrão 20), profundidade (padrão 2 níveis) e opção de subdomínios.
+- **Somente mídias:** extrai imagens, vetores SVG, vídeos e áudios em pastas separadas (`/IMAGENS`, `/VETORES`, `/VIDEOS`, `/AUDIOS`).
 
-- **Limites configuráveis:** no modo **Site inteiro**, é possível definir o limite de páginas e o teto de tamanho (MB) antes de iniciar. A rolagem automática também aceita limites de profundidade ou execução contínua até o fim da página.
-- **Pular:** avança imediatamente da etapa atual (por exemplo, interrompe a rolagem ou pula a página corrente) sem cancelar a captura.
-- **Parar e salvar:** encerra a coleta a qualquer momento e gera o arquivo final com tudo o que já foi capturado até ali.
-- **Baixar novamente:** ao concluir, permite baixar o mesmo pacote novamente direto da tela de resultado, sem refazer a captura.
+## Abrir no computador com `abrir.bat`
 
-## Privacidade
+Todo ZIP gerado nos modos **Esta página** e **Site inteiro** inclui o **`abrir.bat`** (Windows), além de `abrir.ps1` e `abrir.sh`:
 
-- **100% local:** todo o processamento, montagem de ZIP e limpeza de HTML ocorre localmente no navegador. Nenhum dado é enviado a servidores externos.
-- **Limpeza automática:** campos de senha, tokens em URLs e dados sensíveis de formulário são removidos antes de salvar os arquivos.
-- Leia a [política de privacidade](PRIVACY.md).
+1. Extraia o arquivo `.zip`.
+2. Dê dois cliques em `abrir.bat`.
+3. Veja o site capturado funcionando localmente no navegador por meio de um servidor HTTP local em `127.0.0.1`, sem precisar configurar nada.
 
-## Permissões e por que cada uma é pedida
+## Controles e proteção de navegação
 
-- `activeTab` e `tabs`: identificar o endereço, o título e o estado da aba aberta (indicado no painel como compatível, processando ou sem acesso).
-- `scripting`: executar a rolagem automática e ler o DOM da página capturada.
-- `sidePanel`: exibir a interface do Pluck no painel lateral nativo do navegador.
-- `downloads`: salvar o arquivo `.zip` ou `.html` gerado na pasta de downloads do usuário.
-- `debugger`: anexar o Chrome DevTools Protocol durante o **Modo Fiel** para capturar recursos de rede e conteúdo renderizado dinamicamente; desanexado ao fim da captura.
-- Acesso a sites (`*://*/*`): necessário para baixar recursos de origem cruzada (CDNs, fontes, imagens) e páginas vinculadas sem bloqueio de CORS.
+- **Rolagem configurável:** padrão **Sem limite (até o fim)**, com opções de **10 telas** e **30 segundos**. Se detectar rolagem infinita em modo Sem limite, a captura cai para 10 telas e exibe aviso em PT/EN.
+- **Gravação manual:** permite clicar, abrir menus e rolar a página antes de salvar.
+- **Pular / Parar e salvar:** avança etapas ou gera o pacote com o que já foi capturado até o momento.
+- **Tela de aviso ao sair da captura:** ao clicar em um link externo que não faz parte do ZIP, o Pluck exibe um aviso autocontido (sem rede) mostrando o destino, com botão principal **Voltar à página capturada** e botão secundário **Abrir no site original** (na mesma aba, informando que precisa de internet).
+
+## Limitações honestas
+
+- Não acessa páginas internas do navegador (`chrome://`, `edge://`, lojas de extensões).
+- Não captura áreas protegidas por login/autenticação nem transmissões com proteção DRM.
+- Recursos dependentes de servidor (buscas dinâmicas, envio de formulários e APIs ao vivo) não funcionam offline.
+- Alguns sites com animações ou cenas complexas controladas por script podem não reproduzir exatamente igual fora do site original.
+
+## Privacidade e permissões
+
+- **100% local:** nenhum dado é enviado a servidores externos. Campos de senha e tokens sensíveis são removidos antes de salvar; leia a [política de privacidade](PRIVACY.md).
+- `activeTab` e `tabs`: ler endereço, título e estado da aba ativa.
+- `scripting`: executar a rolagem e ler o DOM da página capturada.
+- `sidePanel`: exibir o painel lateral nativo.
+- `downloads`: salvar o `.zip` ou `.html` gerado.
+- `debugger`: capturar recursos de rede durante a cópia fiel (desanexado ao final).
+- Acesso a sites (`*://*/*`): baixar recursos de origem cruzada (fontes, imagens, CSS) e páginas vinculadas.
 
 ## Licença
 
 Distribuído sob a [licença Apache 2.0](LICENSE). Avisos de terceiros em [NOTICE](NOTICE).
 
-Fontes usadas no banner: **Oswald** e **Geist**, licenciadas sob a [SIL Open Font License 1.1 (OFL)](https://openfontlicense.org/).
+Fontes usadas nos banners e interface: **Archivo**, **Geist** e **Oswald** ([SIL OFL 1.1](https://openfontlicense.org/)) e **Special Elite** (Apache 2.0).
