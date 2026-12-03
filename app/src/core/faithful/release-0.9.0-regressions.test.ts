@@ -211,3 +211,36 @@ describe('reteste 2dee8ce · a.href não vira arquivo do ZIP', () => {
     }
   });
 });
+
+// 2ª tentativa (Radar, Teste 26d6f76): o script #trilhas monta <img> com innerHTML; o parser busca a imagem
+// sem passar pelos hooks de Image.src/setAttribute, e a cópia pedia /ger/capas/e-*.jpg?v=4 (404 no abrir.ps1)
+describe('Teste 26d6f76 · <img> criado por innerHTML usa o arquivo gravado', () => {
+  const CORE = 'https://corecomunidade.com/';
+  const REAL_MAP = new Map<string, string>([
+    ['https://corecomunidade.com/ger/capas/e-setup.jpg?v=4', 'ger/capas/e-setup.4a167021.jpg'],
+    ['https://corecomunidade.com/ger/capas/e-setup.jpg', 'ger/capas/e-setup.4a167021.jpg'],
+    ['https://corecomunidade.com/ger/capas/e-lp.jpg?v=4', 'ger/capas/e-lp.4a167021.jpg'],
+  ]);
+  const PAGE = `<!DOCTYPE html><html><head></head><body><section id="trilhas"></section>
+    <script>
+      var m=[["Setup Inicial","ger/capas/e-setup.jpg?v=4"],["LP","ger/capas/e-lp.jpg?v=4"]];
+      var r=document.getElementById('trilhas');
+      r.innerHTML = m.map(function(x){ return '<img class="cv" src="' + x[1] + '" alt="">'; }).join('');
+      r.insertAdjacentHTML('beforeend', '<img src="ger/capas/e-lp.jpg?v=4">');
+    </script></body></html>`;
+
+  it('o innerHTML e o insertAdjacentHTML recebem o caminho gravado, e a URL externa continua bloqueada pela CSP', () => {
+    const out = rewriteHtmlDocument(PAGE, CORE, 'index.html', REAL_MAP, true, false);
+    const m = out.match(/<script id="__pluck_replay_shim__">([\s\S]*?)<\/script>/);
+    expect(m).not.toBeNull();
+    new Function(m![1])();
+    const host = document.createElement('section');
+    host.innerHTML = '<img class="cv" src="ger/capas/e-setup.jpg?v=4" alt=""><img src="https://externo.exemplo.com/x.png">';
+    const imgs = Array.from(host.querySelectorAll('img'));
+    expect(imgs[0].getAttribute('src')).toBe('ger/capas/e-setup.4a167021.jpg');
+    expect(imgs[1].getAttribute('src')).toBe('https://externo.exemplo.com/x.png');
+    const host2 = document.createElement('section');
+    host2.insertAdjacentHTML('beforeend', '<img src="ger/capas/e-lp.jpg?v=4">');
+    expect(host2.querySelector('img')!.getAttribute('src')).toBe('ger/capas/e-lp.4a167021.jpg');
+  });
+});

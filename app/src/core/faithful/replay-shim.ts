@@ -349,6 +349,31 @@ export function generateReplayShim(urlMap: Record<string, string>): string {
     };
   }
 
+  // 5b. innerHTML e insertAdjacentHTML: o parser busca <img src> sem passar pelos hooks de src/setAttribute.
+  // Ex.: script da página monta <img src="ger/capas/e-setup.jpg?v=4"> com innerHTML e pedia /ger/... (404).
+  // Só reescreve src RELATIVO que existe no mapa, antes do HTML entrar na página; URL externa segue pela CSP.
+  function rewriteMarkupSrc(html) {
+    if (typeof html !== 'string' || html.indexOf('src') === -1) return html;
+    return html.replace(/(\\ssrc\\s*=\\s*)(["'])([^"'#]*)\\2/gi, function(m, pre, q, val) {
+      if (!val || /^([a-z][a-z0-9+.-]*:|\\/\\/|#)/i.test(val)) return m;
+      const r = resolveUrl(val);
+      return typeof r === 'string' && r !== val ? pre + q + r + q : m;
+    });
+  }
+  const innerHtmlDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+  if (innerHtmlDesc && innerHtmlDesc.set) {
+    Object.defineProperty(Element.prototype, 'innerHTML', {
+      configurable: true,
+      enumerable: innerHtmlDesc.enumerable,
+      get: innerHtmlDesc.get,
+      set: function(v) { return innerHtmlDesc.set.call(this, rewriteMarkupSrc(String(v))); }
+    });
+  }
+  const origInsertAdjacentHTML = Element.prototype.insertAdjacentHTML;
+  Element.prototype.insertAdjacentHTML = function(pos, html) {
+    return origInsertAdjacentHTML.call(this, pos, rewriteMarkupSrc(String(html)));
+  };
+
   // 6. Intercepta setAttribute em Element
   const origSetAttribute = Element.prototype.setAttribute;
   Element.prototype.setAttribute = function(name, val) {
