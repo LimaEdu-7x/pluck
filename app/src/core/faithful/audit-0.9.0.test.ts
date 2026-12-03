@@ -54,7 +54,7 @@ describe('auditoria 0.9.0 item 1: remoção do init script antes do detach', () 
 
 // Auditoria item 2: abrir.ps1 com raiz com separador e allowlist de Host
 describe('auditoria 0.9.0 item 2: abrir.ps1 traversal e Host', () => {
-  const ps1 = generateAbrirPs1();
+  const ps1 = generateAbrirPs1('pt');
 
   it('compara a raiz com separador final, então clone-b não passa como irmã de clone', () => {
     expect(ps1).toContain(String.raw`$root = $baseDir.TrimEnd('\') + '\'`);

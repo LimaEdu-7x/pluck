@@ -75,6 +75,7 @@ export const pageZipModule: ExtractionModule = {
 
     // Fluxo normal com captura dinâmica de assets e tratamento de CORS
     const capture = await capturePageZip({
+      lang: ctx.lang,
       html: ctx.html || '',
       title: ctx.title || 'pagina',
       url: ctx.url || 'http://localhost',

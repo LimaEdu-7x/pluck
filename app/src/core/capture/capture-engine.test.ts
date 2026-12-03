@@ -49,7 +49,7 @@ describe('CaptureEngine', () => {
         images: []
       };
 
-      await expect(capturePageHtml(emptyRaw)).rejects.toThrowError(/HTML da página vazio ou insuficiente/i);
+      await expect(capturePageHtml({ ...emptyRaw, lang: 'pt' })).rejects.toThrowError(/HTML da página vazio ou insuficiente/i);
     });
 
     it('capturePageZip rejeita e lança erro explícito se o HTML vier vazio ou inválido', async () => {
@@ -62,7 +62,7 @@ describe('CaptureEngine', () => {
         images: []
       };
 
-      await expect(capturePageZip(emptyRaw)).rejects.toThrowError(/HTML da página vazio ou insuficiente/i);
+      await expect(capturePageZip({ ...emptyRaw, lang: 'pt' })).rejects.toThrowError(/HTML da página vazio ou insuficiente/i);
     });
   });
 

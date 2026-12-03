@@ -1,3 +1,5 @@
+import { ct, type CoreLang } from '../i18n-core';
+
 // Shim de Replay de Arquivos Web do Pluck
 // Intercepta e remapeia todas as chamadas dinâmicas (fetch, XHR, Image, Media, CSS, Worker, WASM)
 // Bloqueia qualquer URL externa não presente no mapa para nunca tocar a rede externa (0 violações de CSP).
@@ -11,9 +13,13 @@ export function escapeJsonForScript(jsonStr: string): string {
     .replace(/\u2029/g, '\\u2029');
 }
 
-export function generateReplayShim(urlMap: Record<string, string>): string {
+export function generateReplayShim(urlMap: Record<string, string>, lang: CoreLang = 'en'): string {
   // Serializa o mapa com segurança (FIEL-02)
   const serializedMap = escapeJsonForScript(JSON.stringify(urlMap || {}));
+  // Página de loop de redirecionamento: texto no idioma da captura (sem aspas simples)
+  const shimTitle = ct('shimTitle', lang);
+  const shimBody = ct('shimBody', lang);
+  const shimBlocked = ct('shimBlocked', lang);
 
   return `(function() {
   'use strict';
@@ -29,7 +35,7 @@ export function generateReplayShim(urlMap: Record<string, string>): string {
     sessionStorage.setItem('pluck-doc-loads', JSON.stringify(loads));
     if (loads.length > 5) {
       window.stop();
-      document.documentElement.innerHTML = '<head><meta charset="utf-8"><title>Redirecionamento interrompido</title></head><body style="font-family:sans-serif;padding:32px"><h1>Redirecionamento interrompido</h1><p>A copia offline nao tem sessao e o app recarregou a pagina varias vezes em seguida. Feche esta aba e abra a copia de novo.</p></body>';
+      document.documentElement.innerHTML = '<head><meta charset="utf-8"><title>${shimTitle}</title></head><body style="font-family:sans-serif;padding:32px"><h1>${shimTitle}</h1><p>${shimBody}</p></body>';
     }
   } catch (e) {}
 
@@ -130,7 +136,7 @@ export function generateReplayShim(urlMap: Record<string, string>): string {
       }
 
       // 4. Bloqueia qualquer recurso externo que não esteja no mapa
-      console.warn('[Pluck Replay] Bloqueado recurso externo não mapeado:', fullUrl);
+      console.warn('[Pluck Replay] ${shimBlocked}', fullUrl);
       return null;
     } catch {
       return rawUrl;

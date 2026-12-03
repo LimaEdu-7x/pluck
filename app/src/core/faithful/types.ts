@@ -25,6 +25,7 @@ export interface FaithfulCaptureOptions {
   url: string;
   title?: string;
   html?: string;
+  lang?: string; // idioma da UI para mensagens e textos do ZIP: 'pt' = português, resto = inglês
   mode?: 'page' | 'linked' | 'site';
   limits?: Partial<CrawlLimits>;
   autoscroll?: boolean;

@@ -26,6 +26,7 @@ export const pageHtmlModule: ExtractionModule = {
 
   async run(ctx: ModuleContext): Promise<RunResult> {
     const capture = await capturePageHtml({
+      lang: ctx.lang,
       html: ctx.html || '',
       title: ctx.title || 'pagina',
       url: ctx.url || 'http://localhost',

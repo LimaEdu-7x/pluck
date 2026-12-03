@@ -3,6 +3,7 @@ import { safePath } from '../security/safe-path';
 import { ZipBuilder, DEFAULT_PAGE_ZIP_LIMITS } from '../zip/zip-builder';
 import { validateUrl, isLocalhostPage } from '../security/url-guard';
 import { sanitizeSvg } from './image-collector';
+import { ct, coreLang } from '../i18n-core';
 
 export interface PageRawData {
   html: string;
@@ -11,6 +12,7 @@ export interface PageRawData {
   baseURI: string;
   stylesheets: string[];
   images: string[];
+  lang?: string; // idioma da UI: 'pt' = português, resto = inglês
 }
 
 export interface ResourceFetchResult {
@@ -187,7 +189,7 @@ export async function capturePageHtml(
   onProgress?: (loaded: number, total: number, currentItem?: string) => void
 ): Promise<CaptureResult> {
   if (!isValidDocumentHtml(data.html)) {
-    throw new Error('Conteúdo HTML da página vazio ou insuficiente para captura (mínimo de 50 caracteres com estrutura <html> válida).');
+    throw new Error(ct('emptyHtml', coreLang(data.lang)));
   }
 
   // 1. Sanitiza estrutura base (remove scripts, senhas, nonces, etc.)
@@ -415,7 +417,7 @@ export async function capturePageHtml(
     if (!rawHref) continue;
 
     if (onProgress) {
-      onProgress(step, totalSteps, `Estilo: ${rawHref.split('/').pop() || rawHref}`);
+      onProgress(step, totalSteps, ct('styleProgress', coreLang(data.lang), rawHref.split('/').pop() || rawHref));
     }
 
     try {
@@ -480,7 +482,7 @@ export async function capturePageHtml(
     const rawSrcset = img.getAttribute('srcset') || img.getAttribute('data-srcset');
 
     if (onProgress) {
-      onProgress(step, totalSteps, `Imagem: ${(rawSrc || '').split('/').pop() || 'img'}`);
+      onProgress(step, totalSteps, ct('imageProgress', coreLang(data.lang), (rawSrc || '').split('/').pop() || 'img'));
     }
 
     let absoluteUrl: string | null = null;
@@ -664,7 +666,7 @@ export async function capturePageZip(
   onProgress?: (loaded: number, total: number, currentItem?: string) => void
 ): Promise<CaptureResult> {
   if (!isValidDocumentHtml(data.html)) {
-    throw new Error('Conteúdo HTML da página vazio ou insuficiente para captura (mínimo de 50 caracteres com estrutura <html> válida).');
+    throw new Error(ct('emptyHtml', coreLang(data.lang)));
   }
   const stats: CaptureStats = {
     totalAssets: 0,

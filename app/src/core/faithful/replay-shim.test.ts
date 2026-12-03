@@ -68,7 +68,7 @@ describe('Pluck Replay Shim', () => {
       img.src = 'https://unmapped-attacker.com/tracker.png';
       expect(img.src).toMatch(/^data:image\/gif;base64,/);
       expect(warnSpy).toHaveBeenCalledWith(
-        '[Pluck Replay] Bloqueado recurso externo não mapeado:',
+        '[Pluck Replay] Blocked unmapped external resource:',
         'https://unmapped-attacker.com/tracker.png'
       );
       warnSpy.mockRestore();

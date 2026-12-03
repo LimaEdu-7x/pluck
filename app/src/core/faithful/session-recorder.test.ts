@@ -14,15 +14,15 @@ describe('SessionRecorder: Gravação manual e detecção de navegação', () =>
   });
 
   it('formata mensagem de erro amigável ao mudar de página conforme SPEC-v12', () => {
-    const msg = formatNavigationErrorMessage('https://getartcraft.com/pricing');
+    const msg = formatNavigationErrorMessage('https://getartcraft.com/pricing', 'pt');
     expect(msg).toBe('A gravação vale só para a página onde começou. Você saiu de getartcraft.com/pricing.');
 
-    const msgRoot = formatNavigationErrorMessage('https://outrodominio.com/');
+    const msgRoot = formatNavigationErrorMessage('https://outrodominio.com/', 'pt');
     expect(msgRoot).toBe('A gravação vale só para a página onde começou. Você saiu de outrodominio.com.');
   });
 
   it('inicia gravação e permite navegações internas de âncora/hash na mesma página', async () => {
-    const session = new SessionRecorder();
+    const session = new SessionRecorder(() => 'pt');
     await session.start(123, 'https://getartcraft.com/');
 
     expect(session.isRecording()).toBe(true);
@@ -34,7 +34,7 @@ describe('SessionRecorder: Gravação manual e detecção de navegação', () =>
   });
 
   it('trava gravação e notifica callback ao navegar para outra página/endereço', async () => {
-    const session = new SessionRecorder();
+    const session = new SessionRecorder(() => 'pt');
     const onNavAway = vi.fn();
 
     await session.start(123, 'https://getartcraft.com/', onNavAway);
@@ -64,7 +64,7 @@ describe('SessionRecorder: Gravação manual e detecção de navegação', () =>
       ])
     } as unknown as CdpNetworkRecorder;
 
-    const session = new SessionRecorder();
+    const session = new SessionRecorder(() => 'pt');
     await session.start(123, 'https://getartcraft.com/', undefined, mockCdpRecorder);
 
     session.handlePotentialNavigation('https://getartcraft.com/outra-pagina');
@@ -77,7 +77,7 @@ describe('SessionRecorder: Gravação manual e detecção de navegação', () =>
   });
 
   it('reseta a gravação para permitir recomeçar limpo', async () => {
-    const session = new SessionRecorder();
+    const session = new SessionRecorder(() => 'pt');
     await session.start(123, 'https://getartcraft.com/');
     session.handlePotentialNavigation('https://outro.com');
     expect(session.getState().navigatedAway).toBe(true);

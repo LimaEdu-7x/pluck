@@ -50,7 +50,7 @@ let activeHelpMode: 'zip' | 'html' | 'site' | 'images' = 'zip';
 let currentScope: UiScope = 'esta_pagina';
 let currentMode: UiMode = 'zip'; // [DECISÃO DA v4/v12] Página Completa Fiel (ZIP) é o PADRÃO
 let captureMethod: 'automatic' | 'recording' = 'automatic'; // SPEC-v12: Automático vs Gravação
-const sessionRecorder = new SessionRecorder();
+const sessionRecorder = new SessionRecorder(() => currentLang);
 let recordingTimerInterval: any = null;
 let captureTimerInterval: any = null;
 let captureStartTimeMs: number | null = null;
@@ -2373,7 +2373,7 @@ async function executeCaptureFlow() {
   let activeRecorder: CdpNetworkRecorder | null = null;
   if (currentMode === 'zip' && lockedTabId && typeof chrome !== 'undefined' && chrome.debugger) {
     try {
-      activeRecorder = new CdpNetworkRecorder(lockedTabId);
+      activeRecorder = new CdpNetworkRecorder(lockedTabId, undefined, currentLang);
       activeRecorder.onDetached(() => {
         isCaptureCancelled = true;
       });
@@ -2822,6 +2822,7 @@ async function performRealCapture(
     if (currentMode === 'html') {
       let res: any = null;
       res = await pageHtmlModule.run({
+        lang: currentLang,
         tabId: currentTabId || undefined,
         url: currentTabUrl,
         title: currentTabTitle,
@@ -2998,6 +2999,7 @@ async function performRealCapture(
     let currentCapturePct = 0;
 
     result = await captureFaithfulSite({
+      lang: currentLang,
       tabId: tabId || undefined,
       url,
       title,
@@ -3311,6 +3313,7 @@ export async function finishRecordingCapture(resources: CapturedResource[]): Pro
 
     let result: any = null;
     result = await captureFaithfulSite({
+      lang: currentLang,
       tabId: targetId || undefined,
       url: targetUrl,
       title: targetTitle,
